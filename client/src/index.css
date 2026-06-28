@@ -46,7 +46,7 @@
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
     --font-heading: var(--font-mono);
-    --font-mono: 'JetBrains Mono Variable', monospace;
+    --font-mono: "JetBrains Mono Variable", monospace;
 }
 
 :root {
@@ -124,8 +124,5 @@
     }
     body {
         @apply bg-background text-foreground;
-    }
-  html {
-    @apply font-mono;
     }
 }

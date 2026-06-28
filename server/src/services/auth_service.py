@@ -12,8 +12,8 @@ from ..entities import User
 
 SECRET_KEY = os.getenv("SECRET_KEY", "")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 15
-REFRESH_TOKEN_EXPIRE_DAYS = 7
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("AT_LIFE", "20"))
+REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("RT_LIFE", "14"))
 
 ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
