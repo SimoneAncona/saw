@@ -4,9 +4,9 @@ services:
       context: ./client
       dockerfile: Dockerfile
     ports:
-      - "3000:3000"
+      - "8080:8080"
     environment:
-      - API_URL=http://saw-server:5000
+      - VITE_API_URL=http://saw-server:3000
     networks:
       - saw-net
     depends_on:
@@ -15,12 +15,13 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile
-    ports:
-      - "5000:5000"
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres_password@postgres:5432/saw_db
+      - DATABASE_URL=postgresql+psycopg://postgres:superpassword@postgres:5432/saw_db
       - CHROMADB_HOST=chromadb
       - CHROMADB_PORT=8000
+      - ROOT_DIR=/app/data
+    volumes:
+      - files:/app/data
     networks:
       - saw-net
     depends_on:
@@ -30,16 +31,12 @@ services:
         condition: service_started
   chromadb:
     image: chromadb/chroma:latest
-    ports:
-      - "8000:8000"
     volumes:
       - chromadb-data:/chroma/.chroma/index
     networks:
       - saw-net
   postgres:
     image: postgres:15-alpine
-    ports:
-      - "5432:5432"
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=superpassword
@@ -56,6 +53,7 @@ services:
 volumes:
   postgres-data:
   chromadb-data:
+  files:
 
 networks:
   saw-net:

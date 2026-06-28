@@ -112,4 +112,5 @@ class Document(Base):
     project_id: Mapped[int | None] = mapped_column(
         ForeignKey("projects.id", ondelete="CASCADE")
     )
-    project: Mapped[Project | None] = relationship("Project")
+    project: Mapped[Project | None] = relationship("Project", lazy="selectin")
+    size: Mapped[int]

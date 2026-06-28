@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db, paginate_query
 from ..entities import Task, User
+from ..services.auth_service import RequireAuth
 from .schemas.pagination_schema import PaginationResponse
 from .schemas.task_schemas import TaskCreate, TaskResponse, TaskUpdate
 
@@ -10,7 +11,9 @@ router = APIRouter(prefix="/task", tags=["Tasks"])
 
 
 @router.post("/", response_model=TaskResponse, status_code=status.HTTP_201_CREATED)
-async def create_task(payload: TaskCreate, db: AsyncSession = Depends(get_db)):
+async def create_task(
+    payload: TaskCreate, _: RequireAuth, db: AsyncSession = Depends(get_db)
+):
     data = payload.model_dump(exclude={"assignees"})
     task = Task(**data)
     for e in payload.assignees:
@@ -27,6 +30,7 @@ async def create_task(payload: TaskCreate, db: AsyncSession = Depends(get_db)):
 
 @router.get("/", response_model=PaginationResponse[TaskResponse])
 async def get_tasks(
+    _: RequireAuth,
     page: int = Query(1, ge=1),
     size: int = Query(10, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
@@ -35,7 +39,7 @@ async def get_tasks(
 
 
 @router.get("/{task_id}", response_model=TaskResponse)
-async def get_task(task_id: int, db: AsyncSession = Depends(get_db)):
+async def get_task(task_id: int, _: RequireAuth, db: AsyncSession = Depends(get_db)):
     task = await db.get(Task, task_id)
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
@@ -44,7 +48,10 @@ async def get_task(task_id: int, db: AsyncSession = Depends(get_db)):
 
 @router.put("/{task_id}", response_model=TaskResponse)
 async def update_task(
-    task_id: int, payload: TaskUpdate, db: AsyncSession = Depends(get_db)
+    task_id: int,
+    payload: TaskUpdate,
+    _: RequireAuth,
+    db: AsyncSession = Depends(get_db),
 ):
     task = await db.get(Task, task_id)
     if not task:
@@ -67,7 +74,7 @@ async def update_task(
 
 
 @router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_task(task_id: int, db: AsyncSession = Depends(get_db)):
+async def delete_task(task_id: int, _: RequireAuth, db: AsyncSession = Depends(get_db)):
     task = await db.get(Task, task_id)
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")

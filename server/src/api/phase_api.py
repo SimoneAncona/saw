@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db, paginate_query
 from ..entities import Phase
+from ..services.auth_service import RequireAuth
 from .schemas.pagination_schema import PaginationResponse
 from .schemas.phase_schemas import PhaseCreate, PhaseResponse, PhaseUpdate
 
@@ -10,7 +11,9 @@ router = APIRouter(prefix="/phase", tags=["Phases"])
 
 
 @router.post("/", response_model=PhaseResponse, status_code=status.HTTP_201_CREATED)
-async def create_phase(payload: PhaseCreate, db: AsyncSession = Depends(get_db)):
+async def create_phase(
+    payload: PhaseCreate, _: RequireAuth, db: AsyncSession = Depends(get_db)
+):
     phase = Phase(**payload.model_dump())
 
     db.add(phase)
@@ -21,6 +24,7 @@ async def create_phase(payload: PhaseCreate, db: AsyncSession = Depends(get_db))
 
 @router.get("/", response_model=PaginationResponse[PhaseResponse])
 async def get_phases(
+    _: RequireAuth,
     page: int = Query(1, ge=1),
     size: int = Query(10, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
@@ -29,7 +33,7 @@ async def get_phases(
 
 
 @router.get("/{phase_id}", response_model=PhaseResponse)
-async def get_phase(phase_id: int, db: AsyncSession = Depends(get_db)):
+async def get_phase(phase_id: int, _: RequireAuth, db: AsyncSession = Depends(get_db)):
     phase = await db.get(Phase, phase_id)
     if not phase:
         raise HTTPException(status_code=404, detail="Phase not found")
@@ -38,7 +42,10 @@ async def get_phase(phase_id: int, db: AsyncSession = Depends(get_db)):
 
 @router.put("/{phase_id}", response_model=PhaseResponse)
 async def update_phase(
-    phase_id: int, payload: PhaseUpdate, db: AsyncSession = Depends(get_db)
+    phase_id: int,
+    payload: PhaseUpdate,
+    _: RequireAuth,
+    db: AsyncSession = Depends(get_db),
 ):
     phase = await db.get(Phase, phase_id)
     if not phase:
@@ -55,7 +62,9 @@ async def update_phase(
 
 
 @router.delete("/{phase_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_phase(phase_id: int, db: AsyncSession = Depends(get_db)):
+async def delete_phase(
+    phase_id: int, _: RequireAuth, db: AsyncSession = Depends(get_db)
+):
     phase = await db.get(Phase, phase_id)
     if not phase:
         raise HTTPException(status_code=404, detail="Phase not found")
