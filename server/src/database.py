@@ -1,0 +1,56 @@
+import os
+import sys
+from typing import AsyncGenerator, Sequence, Type, TypedDict
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL")
+if SQLALCHEMY_DATABASE_URL is None:
+    print("Cannot find DATABASE_URL", file=sys.stderr)
+    exit(1)
+
+engine = create_async_engine(SQLALCHEMY_DATABASE_URL)
+AsyncSessionLocal = async_sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+async def get_db() -> AsyncGenerator[AsyncSession, None]:
+    async with AsyncSessionLocal() as db:
+        try:
+            yield db
+        finally:
+            await db.close()
+
+
+class PaginatedQueryResult[T](TypedDict):
+    data: Sequence[T]
+    total: int
+    page: int
+    size: int
+    pages: int
+
+
+async def paginate_query[T](
+    session: AsyncSession, model: Type[T], page: int = 1, size: int = 10
+) -> PaginatedQueryResult:
+    """
+    Applies standard offset/limit pagination to a query and returns total count metadata.
+    """
+    if page < 1:
+        page = 1
+    if size < 1:
+        size = 10
+
+    offset = (page - 1) * size
+
+    count_stmt = select(func.count()).select_from(model)
+    total_result = await session.execute(count_stmt)
+    total = total_result.scalar() or 0
+
+    items_stmt = select(model).offset(offset).limit(size)
+    items_result = await session.execute(items_stmt)
+    items = items_result.scalars().all()
+
+    pages = (total + size - 1) // size
+
+    return {"data": items, "total": total, "page": page, "size": size, "pages": pages}

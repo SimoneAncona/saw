@@ -1,6 +1,40 @@
-def main():
-    print("Hello from server!")
+import uvicorn
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from psycopg.errors import ForeignKeyViolation
+from sqlalchemy.exc import IntegrityError
 
+from src.api import phase_api, project_api, task_api, user_api
+
+app = FastAPI(swagger_ui_parameters={"persistAuthorization": True})
+
+
+@app.exception_handler(IntegrityError)
+async def integrity_error_handler(_: Request, exc: IntegrityError):
+    if isinstance(exc.orig, ForeignKeyViolation):
+        return JSONResponse(
+            status_code=404, content={"detail": "Related resource not found"}
+        )
+    raise exc
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+api = APIRouter(prefix="/api")
+
+api.include_router(user_api.router)
+api.include_router(project_api.router)
+api.include_router(phase_api.router)
+api.include_router(task_api.router)
+
+app.include_router(api)
 
 if __name__ == "__main__":
-    main()
+    uvicorn.run("main:app", port=3000)
