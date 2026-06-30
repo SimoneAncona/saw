@@ -27,15 +27,7 @@ const NAV = [
 export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="px-4 py-5">
-        <div className="flex items-center gap-2">
-          <div className="size-6 rounded bg-foreground" />
-          <span className="font-mono font-bold text-sm tracking-tight group-data-[collapsible=icon]:hidden">
-            SAW
-          </span>
-        </div>
-      </SidebarHeader>
-
+      <SidebarHeader className="px-4 py-5">LOGO</SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>Navigation</SidebarGroupLabel>

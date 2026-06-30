@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { PageLayout } from "@/components/PageLayout";
+import { PageLayout } from "@/components/layout";
 import {
   MOCK_PROJECTS,
   MOCK_TASKS,
@@ -9,13 +9,18 @@ import {
   formatBytes,
   daysUntil,
 } from "@/lib/mock";
-import { ArrowRight, Clock, File, FolderOpen, Warning } from "@phosphor-icons/react";
+import {
+  ArrowRightIcon,
+  ClockIcon,
+  FileIcon,
+  FolderOpenIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
 export default function DashboardPage() {
   const recentProjects = MOCK_PROJECTS.slice(0, 4);
-  const expiringTasks = MOCK_TASKS
-    .filter((t) => t.status !== 2)
+  const expiringTasks = MOCK_TASKS.filter((t) => t.status !== 2)
     .sort((a, b) => new Date(a.end).getTime() - new Date(b.end).getTime())
     .slice(0, 5);
   const recentDocuments = MOCK_DOCUMENTS.slice(0, 4);
@@ -27,14 +32,14 @@ export default function DashboardPage() {
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold flex items-center gap-2">
-              <FolderOpen size={16} className="text-muted-foreground" />
+              <FolderOpenIcon size={16} className="text-muted-foreground" />
               Recent Projects
             </h2>
             <Link
               to="/projects"
               className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
             >
-              View all <ArrowRight size={12} />
+              View all <ArrowRightIcon size={12} />
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -61,10 +66,13 @@ export default function DashboardPage() {
                     {project.updatedAt && (
                       <p className="text-xs text-muted-foreground/60 mt-2">
                         Updated{" "}
-                        {new Date(project.updatedAt).toLocaleDateString("en-GB", {
-                          day: "numeric",
-                          month: "short",
-                        })}
+                        {new Date(project.updatedAt).toLocaleDateString(
+                          "en-GB",
+                          {
+                            day: "numeric",
+                            month: "short",
+                          },
+                        )}
                       </p>
                     )}
                   </div>
@@ -79,7 +87,7 @@ export default function DashboardPage() {
           {/* Expiring Tasks */}
           <div className="space-y-3">
             <h2 className="text-sm font-semibold flex items-center gap-2">
-              <Clock size={16} className="text-muted-foreground" />
+              <ClockIcon size={16} className="text-muted-foreground" />
               Expiring Tasks
             </h2>
             <div className="space-y-2">
@@ -92,12 +100,14 @@ export default function DashboardPage() {
                     className="flex items-start gap-3 p-3 rounded-lg border bg-card"
                   >
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{task.title}</p>
+                      <p className="text-sm font-medium truncate">
+                        {task.title}
+                      </p>
                       <div className="flex items-center gap-2 mt-1">
                         <span
                           className={cn(
-                            "text-xs px-1.5 py-0.5 rounded font-mono",
-                            TASK_STATUS_COLOR[task.status]
+                            "text-xs px-1.5 py-0.5 rounded",
+                            TASK_STATUS_COLOR[task.status],
                           )}
                         >
                           {TASK_STATUS_LABEL[task.status]}
@@ -105,15 +115,17 @@ export default function DashboardPage() {
                         <span
                           className={cn(
                             "text-xs flex items-center gap-1",
-                            isUrgent ? "text-destructive" : "text-muted-foreground"
+                            isUrgent
+                              ? "text-destructive"
+                              : "text-muted-foreground",
                           )}
                         >
-                          {isUrgent && <Warning size={11} />}
+                          {isUrgent && <WarningIcon size={11} />}
                           {days < 0
                             ? `${Math.abs(days)}d overdue`
                             : days === 0
-                            ? "Due today"
-                            : `${days}d left`}
+                              ? "Due today"
+                              : `${days}d left`}
                         </span>
                       </div>
                     </div>
@@ -132,14 +144,14 @@ export default function DashboardPage() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold flex items-center gap-2">
-                <File size={16} className="text-muted-foreground" />
+                <FileIcon size={16} className="text-muted-foreground" />
                 Recent Documents
               </h2>
               <Link
                 to="/documents"
                 className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
               >
-                View all <ArrowRight size={12} />
+                View all <ArrowRightIcon size={12} />
               </Link>
             </div>
             <div className="space-y-2">
@@ -149,15 +161,15 @@ export default function DashboardPage() {
                   className="flex items-center gap-3 p-3 rounded-lg border bg-card"
                 >
                   <div className="size-8 rounded border bg-muted flex items-center justify-center shrink-0">
-                    <File size={14} className="text-muted-foreground" />
+                    <FileIcon size={14} className="text-muted-foreground" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{doc.filename}</p>
+                    <p className="text-sm font-medium truncate">
+                      {doc.filename}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       {formatBytes(doc.size)}
-                      {doc.project && (
-                        <span> · {doc.project.name}</span>
-                      )}
+                      {doc.project && <span> · {doc.project.name}</span>}
                     </p>
                   </div>
                 </div>

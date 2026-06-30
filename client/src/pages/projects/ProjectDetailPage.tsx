@@ -1,5 +1,5 @@
 import { useParams, Link } from "react-router-dom";
-import { PageLayout } from "@/components/PageLayout";
+import { PageLayout } from "@/components/layout";
 import {
   MOCK_PROJECTS,
   MOCK_PHASES,
@@ -11,20 +11,33 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
-  ArrowLeft,
-  Warning,
-  CheckCircle,
-  Circle,
-  Clock,
+  ArrowLeftIcon,
+  WarningIcon,
+  CheckCircleIcon,
+  CircleIcon,
+  ClockIcon,
+  CaretRightIcon,
 } from "@phosphor-icons/react";
+import { CreatePhaseDialog } from "@/components/ui/create-phase-dialog";
 
 export default function ProjectDetailPage() {
   const { id } = useParams();
   const project = MOCK_PROJECTS.find((p) => p.id === Number(id));
   const phases = MOCK_PHASES.filter((ph) => ph.projectId === Number(id));
   const tasks = MOCK_TASKS.filter((t) =>
-    phases.some((ph) => ph.id === t.phaseId)
+    phases.some((ph) => ph.id === t.phaseId),
   );
+
+  function handleCreatePhase(input: {
+    projectId: number;
+    name: string;
+    description: string;
+    start: string;
+    end: string;
+    color: string;
+  }) {
+    console.log("create phase", input);
+  }
 
   if (!project) {
     return (
@@ -32,7 +45,7 @@ export default function ProjectDetailPage() {
         <p className="text-muted-foreground text-sm">Project not found.</p>
         <Button asChild variant="ghost" size="sm" className="mt-4">
           <Link to="/projects">
-            <ArrowLeft size={14} className="mr-1" /> Back to projects
+            <ArrowLeftIcon size={14} className="mr-1" /> Back to projects
           </Link>
         </Button>
       </PageLayout>
@@ -41,14 +54,13 @@ export default function ProjectDetailPage() {
 
   const now = new Date();
   const currentPhase = phases.find(
-    (ph) => new Date(ph.start) <= now && new Date(ph.end) >= now
+    (ph) => new Date(ph.start) <= now && new Date(ph.end) >= now,
   );
   const expiringTasks = tasks
     .filter((t) => t.status !== 2 && t.status !== 3)
     .sort((a, b) => new Date(a.end).getTime() - new Date(b.end).getTime())
     .slice(0, 5);
 
-  // Gantt helpers
   const ganttStart = phases.length
     ? new Date(Math.min(...phases.map((p) => new Date(p.start).getTime())))
     : now;
@@ -58,17 +70,14 @@ export default function ProjectDetailPage() {
   const totalMs = ganttEnd.getTime() - ganttStart.getTime() || 1;
 
   function pct(date: string) {
-    return (
-      ((new Date(date).getTime() - ganttStart.getTime()) / totalMs) * 100
-    );
+    return ((new Date(date).getTime() - ganttStart.getTime()) / totalMs) * 100;
   }
   function width(start: string, end: string) {
     return (
       ((new Date(end).getTime() - new Date(start).getTime()) / totalMs) * 100
     );
   }
-  const todayPct =
-    ((now.getTime() - ganttStart.getTime()) / totalMs) * 100;
+  const todayPct = ((now.getTime() - ganttStart.getTime()) / totalMs) * 100;
 
   return (
     <PageLayout
@@ -77,17 +86,20 @@ export default function ProjectDetailPage() {
       actions={
         <Button asChild variant="ghost" size="sm">
           <Link to="/projects">
-            <ArrowLeft size={14} className="mr-1" /> Projects
+            <ArrowLeftIcon size={14} className="mr-1" /> Projects
           </Link>
         </Button>
       }
     >
-      <div className="space-y-8 max-w-5xl">
+      <div className="space-y-8">
         {/* Current Phase Banner */}
         {currentPhase && (
           <div
             className="flex items-center gap-3 px-4 py-3 rounded-lg border"
-            style={{ borderColor: currentPhase.color + "40", backgroundColor: currentPhase.color + "0D" }}
+            style={{
+              borderColor: currentPhase.color + "40",
+              backgroundColor: currentPhase.color + "0D",
+            }}
           >
             <div
               className="size-2.5 rounded-full shrink-0"
@@ -119,7 +131,7 @@ export default function ProjectDetailPage() {
           <h2 className="text-sm font-semibold">Timeline</h2>
           <div className="rounded-lg border bg-card p-4 overflow-x-auto">
             {/* Header dates */}
-            <div className="flex justify-between mb-3 text-xs text-muted-foreground font-mono">
+            <div className="flex justify-between mb-3 text-xs text-muted-foreground">
               <span>
                 {ganttStart.toLocaleDateString("en-GB", {
                   month: "short",
@@ -135,7 +147,7 @@ export default function ProjectDetailPage() {
             </div>
 
             {/* Rows */}
-            <div className="space-y-2 min-w-[480px]">
+            <div className="space-y-2 min-w-120">
               {phases.map((phase) => (
                 <div key={phase.id} className="flex items-center gap-3">
                   <span className="text-xs text-muted-foreground w-24 shrink-0 truncate">
@@ -169,7 +181,7 @@ export default function ProjectDetailPage() {
                 <div className="w-24 shrink-0" />
                 <div className="relative flex-1">
                   <span
-                    className="absolute text-xs text-muted-foreground font-mono -translate-x-1/2"
+                    className="absolute text-xs text-muted-foreground -translate-x-1/2"
                     style={{ left: `${todayPct}%` }}
                   >
                     today
@@ -183,23 +195,41 @@ export default function ProjectDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Phases */}
           <section className="space-y-3">
-            <h2 className="text-sm font-semibold">Phases</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Phases</h2>
+              <CreatePhaseDialog
+                projectId={project.id}
+                onCreate={handleCreatePhase}
+              />
+            </div>
             <div className="space-y-2">
               {phases.map((phase) => {
                 const isPast = new Date(phase.end) < now;
                 const isCurrent = phase.id === currentPhase?.id;
                 return (
-                  <div
+                  <Link
                     key={phase.id}
-                    className="flex items-start gap-3 p-3 rounded-lg border bg-card"
+                    to={`/projects/${project.id}/phases/${phase.id}`}
+                    className="flex items-start gap-3 p-3 rounded-lg border bg-card hover:border-foreground/20 transition-all group"
                   >
                     <div className="mt-0.5 shrink-0">
                       {isPast ? (
-                        <CheckCircle size={16} className="text-emerald-500" weight="fill" />
+                        <CheckCircleIcon
+                          size={16}
+                          className="text-emerald-500"
+                          weight="fill"
+                        />
                       ) : isCurrent ? (
-                        <Clock size={16} style={{ color: phase.color }} weight="fill" />
+                        <ClockIcon
+                          size={16}
+                          style={{ color: phase.color }}
+                          weight="fill"
+                        />
                       ) : (
-                        <Circle size={16} className="text-muted-foreground" />
+                        <CircleIcon
+                          size={16}
+                          className="text-muted-foreground"
+                        />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -207,7 +237,7 @@ export default function ProjectDetailPage() {
                         <p className="text-sm font-medium">{phase.name}</p>
                         {isCurrent && (
                           <span
-                            className="text-[10px] px-1.5 py-0.5 rounded font-mono"
+                            className="text-[10px] px-1.5 py-0.5 rounded "
                             style={{
                               backgroundColor: phase.color + "20",
                               color: phase.color,
@@ -222,7 +252,7 @@ export default function ProjectDetailPage() {
                           {phase.description}
                         </p>
                       )}
-                      <p className="text-xs text-muted-foreground/60 mt-1 font-mono">
+                      <p className="text-xs text-muted-foreground/60 mt-1 ">
                         {new Date(phase.start).toLocaleDateString("en-GB", {
                           day: "numeric",
                           month: "short",
@@ -235,7 +265,11 @@ export default function ProjectDetailPage() {
                         })}
                       </p>
                     </div>
-                  </div>
+                    <CaretRightIcon
+                      size={14}
+                      className="text-muted-foreground/40 group-hover:text-muted-foreground shrink-0 mt-1.5 transition-colors"
+                    />
+                  </Link>
                 );
               })}
               {phases.length === 0 && (
@@ -259,12 +293,14 @@ export default function ProjectDetailPage() {
                     className="flex items-start gap-3 p-3 rounded-lg border bg-card"
                   >
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{task.title}</p>
+                      <p className="text-sm font-medium truncate">
+                        {task.title}
+                      </p>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
                         <span
                           className={cn(
-                            "text-xs px-1.5 py-0.5 rounded font-mono",
-                            TASK_STATUS_COLOR[task.status]
+                            "text-xs px-1.5 py-0.5 rounded ",
+                            TASK_STATUS_COLOR[task.status],
                           )}
                         >
                           {TASK_STATUS_LABEL[task.status]}
@@ -274,15 +310,15 @@ export default function ProjectDetailPage() {
                             "text-xs flex items-center gap-1",
                             isUrgent
                               ? "text-destructive"
-                              : "text-muted-foreground"
+                              : "text-muted-foreground",
                           )}
                         >
-                          {isUrgent && <Warning size={11} />}
+                          {isUrgent && <WarningIcon size={11} />}
                           {days < 0
                             ? `${Math.abs(days)}d overdue`
                             : days === 0
-                            ? "Due today"
-                            : `${days}d left`}
+                              ? "Due today"
+                              : `${days}d left`}
                         </span>
                       </div>
                       {task.assignees.length > 0 && (
