@@ -32,7 +32,11 @@ AXIOS_INSTANCE.interceptors.response.use(
     ) {
       if (refreshPromise === null) {
         refreshPromise = axios
-          .post<string>(`${import.meta.env.VITE_API_URL}/api/auth/refresh`)
+          .post<string>(
+            `${import.meta.env.VITE_API_URL}/api/auth/refresh`,
+            null,
+            { withCredentials: true },
+          )
           .then(
             () => {},
             () => {

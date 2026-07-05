@@ -11,7 +11,7 @@ export const createPhaseApiPhasePostBodyNameMax = 100;
 
 export const CreatePhaseApiPhasePostBody = zod.object({
   "name": zod.string().min(1).max(createPhaseApiPhasePostBodyNameMax),
-  "color": zod.string(),
+  "color": zod.enum(['blue', 'green', 'purple', 'orange', 'rose', 'neutral']),
   "description": zod.union([zod.string(),zod.null()]),
   "projectId": zod.number(),
   "start": zod.iso.datetime({"offset":true}),

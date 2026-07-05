@@ -11,7 +11,7 @@ export const updateProjectApiProjectProjectIdPutBodyNameMax = 100;
 
 export const UpdateProjectApiProjectProjectIdPutBody = zod.object({
   "name": zod.string().min(1).max(updateProjectApiProjectProjectIdPutBodyNameMax),
-  "color": zod.string(),
+  "color": zod.enum(['blue', 'green', 'purple', 'orange', 'rose', 'neutral']),
   "description": zod.union([zod.string(),zod.null()])
 })
 

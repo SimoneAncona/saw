@@ -11,7 +11,7 @@ export const createProjectApiProjectPostBodyNameMax = 100;
 
 export const CreateProjectApiProjectPostBody = zod.object({
   "name": zod.string().min(1).max(createProjectApiProjectPostBodyNameMax),
-  "color": zod.string(),
+  "color": zod.enum(['blue', 'green', 'purple', 'orange', 'rose', 'neutral']),
   "description": zod.union([zod.string(),zod.null()])
 })
 

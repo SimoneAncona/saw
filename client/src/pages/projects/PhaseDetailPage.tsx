@@ -3,14 +3,14 @@ import { useParams, Link } from "react-router-dom";
 import { PageLayout } from "@/components/layout";
 import { MOCK_PROJECTS, MOCK_PHASES, MOCK_TASKS } from "@/lib/mock";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, daysUntil } from "@/lib/utils";
 import {
   ArrowLeftIcon,
   CheckCircleIcon,
   CircleIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-import { TASK_STATUS_LABEL, TASK_STATUS_COLOR, daysUntil } from "@/lib/mock";
+import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from "@/lib/mock";
 import { CreateTaskDialog } from "@/components/ui/create-task-dialog";
 import { TaskDetailModal } from "@/components/ui/task-detail-modal";
 import type { TaskResponse } from "@/api/orval/schemas/taskResponse.zod";

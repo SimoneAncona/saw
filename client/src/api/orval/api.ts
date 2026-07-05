@@ -60,6 +60,7 @@ import type {
 } from './schemas';
 
 import { useCustomInstance } from '../apiClient';
+import { useDownloadInstance } from '../apiClient';
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
   for (const key of Object.keys(query)) {
@@ -1953,7 +1954,7 @@ export function useGetDocumentsApiDocumentGet<TData = Awaited<ReturnType<ReturnT
  * @summary Get Document
  */
 export const useGetDocumentApiDocumentDocumentIdGetHook = () => {
-        const getDocumentApiDocumentDocumentIdGet = useCustomInstance<Blob>();
+        const getDocumentApiDocumentDocumentIdGet = useDownloadInstance<Blob>();
 
         return useCallback((
     documentId: string,
@@ -1972,80 +1973,50 @@ export const useGetDocumentApiDocumentDocumentIdGetHook = () => {
 
 
 
-export const getGetDocumentApiDocumentDocumentIdGetQueryKey = (documentId: string,) => {
-    return [
-    `/api/document/${documentId}`
-    ] as const;
-    }
+export const useGetDocumentApiDocumentDocumentIdGetMutationOptions = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError,{documentId: string}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError,{documentId: string}, TContext> => {
+
+const mutationKey = ['getDocumentApiDocumentDocumentIdGet'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      const getDocumentApiDocumentDocumentIdGet =  useGetDocumentApiDocumentDocumentIdGetHook()
 
 
-export const useGetDocumentApiDocumentDocumentIdGetQueryOptions = <TData = Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError = HTTPValidationError>(documentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError, TData>>, }
-) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, {documentId: string}> = (props) => {
+          const {documentId} = props ?? {};
 
-const {query: queryOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetDocumentApiDocumentDocumentIdGetQueryKey(documentId);
-
-  const getDocumentApiDocumentDocumentIdGet =  useGetDocumentApiDocumentDocumentIdGetHook();
-
-    const queryFn: QueryFunction<Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>> = ({ signal }) => getDocumentApiDocumentDocumentIdGet(documentId, signal);
+          return  getDocumentApiDocumentDocumentIdGet(documentId,)
+        }
 
 
 
 
 
-   return  { queryKey, queryFn, enabled: documentId !== null && documentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
 
-export type GetDocumentApiDocumentDocumentIdGetQueryResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>>
-export type GetDocumentApiDocumentDocumentIdGetQueryError = HTTPValidationError
+  return  { mutationFn, ...mutationOptions }}
 
+    export type GetDocumentApiDocumentDocumentIdGetMutationResult = NonNullable<Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>>
 
-export function useGetDocumentApiDocumentDocumentIdGet<TData = Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError = HTTPValidationError>(
- documentId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>,
-          TError,
-          Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetDocumentApiDocumentDocumentIdGet<TData = Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError = HTTPValidationError>(
- documentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>,
-          TError,
-          Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>
-        > , 'initialData'
-      >, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetDocumentApiDocumentDocumentIdGet<TData = Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError = HTTPValidationError>(
- documentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError, TData>>, }
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
+    export type GetDocumentApiDocumentDocumentIdGetMutationError = HTTPValidationError
+
+    /**
  * @summary Get Document
  */
-
-export function useGetDocumentApiDocumentDocumentIdGet<TData = Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError = HTTPValidationError>(
- documentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError, TData>>, }
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = useGetDocumentApiDocumentDocumentIdGetQueryOptions(documentId,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
+export const useGetDocumentApiDocumentDocumentIdGet = <TError = HTTPValidationError,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>, TError,{documentId: string}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<ReturnType<typeof useGetDocumentApiDocumentDocumentIdGetHook>>>,
+        TError,
+        {documentId: string},
+        TContext
+      > => {
+      return useMutation(useGetDocumentApiDocumentDocumentIdGetMutationOptions(options), queryClient);
+    }
 
 /**
  * @summary Replace Document

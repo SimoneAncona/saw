@@ -20,7 +20,7 @@ export const DocumentResponse = zod.object({
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.union([zod.iso.datetime({"offset":true}),zod.null()]),
   "name": zod.string().min(1).max(documentResponseProjectOneNameMax),
-  "color": zod.string(),
+  "color": zod.enum(['blue', 'green', 'purple', 'orange', 'rose', 'neutral']),
   "description": zod.union([zod.string(),zod.null()])
 }),zod.null()])
 })

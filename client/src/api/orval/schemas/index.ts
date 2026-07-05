@@ -10,6 +10,7 @@ export * from './askDocumentsStreamApiAssistantAskPostBody.zod';
 export * from './bodyReplaceDocumentApiDocumentDocumentIdPut.zod';
 export * from './bodyUploadDocumentApiDocumentPost.zod';
 export * from './chatMessage.zod';
+export * from './color.zod';
 export * from './createPhaseApiPhasePostBody.zod';
 export * from './createProjectApiProjectPostBody.zod';
 export * from './createTaskApiTaskPostBody.zod';

@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn, daysUntil } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,7 +14,7 @@ import {
   UsersIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-import { TASK_STATUS_LABEL, TASK_STATUS_COLOR, daysUntil } from "@/lib/mock";
+import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from "@/lib/mock";
 import type { TaskResponse } from "@/api/orval/schemas/taskResponse.zod";
 
 interface TaskDetailModalProps {

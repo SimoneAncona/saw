@@ -34,7 +34,12 @@ router = APIRouter(prefix="/document", tags=["Documents"])
 
 
 def indexing(document: Document, file: BinaryIO):
-    chunks = chunk_text(extract_text(document.filename, file))
+    text: str = ""
+    try:
+        text = extract_text(document.filename, file)
+    except ValueError:
+        return
+    chunks = chunk_text(text)
     index_document(
         str(document.id),
         document.filename,

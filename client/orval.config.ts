@@ -16,6 +16,18 @@ export default defineConfig({
           path: "./src/api/apiClient.ts",
           name: "useCustomInstance",
         },
+        operations: {
+          get_document_api_document__document_id__get: {
+            query: {
+              useMutation: true,
+              useQuery: false,
+            },
+            mutator: {
+              path: "./src/api/apiClient.ts",
+              name: "useDownloadInstance",
+            },
+          },
+        },
       },
     },
   },

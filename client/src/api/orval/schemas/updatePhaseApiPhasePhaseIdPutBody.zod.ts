@@ -11,7 +11,7 @@ export const updatePhaseApiPhasePhaseIdPutBodyNameMax = 100;
 
 export const UpdatePhaseApiPhasePhaseIdPutBody = zod.object({
   "name": zod.string().min(1).max(updatePhaseApiPhasePhaseIdPutBodyNameMax),
-  "color": zod.string(),
+  "color": zod.enum(['blue', 'green', 'purple', 'orange', 'rose', 'neutral']),
   "description": zod.union([zod.string(),zod.null()]),
   "projectId": zod.number(),
   "start": zod.iso.datetime({"offset":true}),

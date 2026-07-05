@@ -11,7 +11,7 @@ export const phaseUpdateNameMax = 100;
 
 export const PhaseUpdate = zod.object({
   "name": zod.string().min(1).max(phaseUpdateNameMax),
-  "color": zod.string(),
+  "color": zod.enum(['blue', 'green', 'purple', 'orange', 'rose', 'neutral']),
   "description": zod.union([zod.string(),zod.null()]),
   "projectId": zod.number(),
   "start": zod.iso.datetime({"offset":true}),

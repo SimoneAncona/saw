@@ -2,7 +2,7 @@ import uvicorn
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from psycopg.errors import ForeignKeyViolation
+from psycopg.errors import ForeignKeyViolation, UniqueViolation
 from sqlalchemy.exc import IntegrityError
 
 from src.api import (
@@ -30,6 +30,8 @@ async def integrity_error_handler(_: Request, exc: IntegrityError):
         return JSONResponse(
             status_code=404, content={"detail": "Related resource not found"}
         )
+    elif isinstance(exc.orig, UniqueViolation):
+        return JSONResponse(status_code=409, content={"detail": "Duplicate entity"})
     raise exc
 
 

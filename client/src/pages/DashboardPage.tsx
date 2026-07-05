@@ -6,8 +6,6 @@ import {
   MOCK_DOCUMENTS,
   TASK_STATUS_LABEL,
   TASK_STATUS_COLOR,
-  formatBytes,
-  daysUntil,
 } from "@/lib/mock";
 import {
   ArrowRightIcon,
@@ -16,7 +14,7 @@ import {
   FolderOpenIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
-import { cn } from "@/lib/utils";
+import { cn, daysUntil, formatBytes } from "@/lib/utils";
 
 export default function DashboardPage() {
   const recentProjects = MOCK_PROJECTS.slice(0, 4);

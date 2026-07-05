@@ -11,7 +11,7 @@ export const projectUpdateNameMax = 100;
 
 export const ProjectUpdate = zod.object({
   "name": zod.string().min(1).max(projectUpdateNameMax),
-  "color": zod.string(),
+  "color": zod.enum(['blue', 'green', 'purple', 'orange', 'rose', 'neutral']),
   "description": zod.union([zod.string(),zod.null()])
 })
 

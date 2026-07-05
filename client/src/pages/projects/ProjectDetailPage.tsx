@@ -6,10 +6,9 @@ import {
   MOCK_TASKS,
   TASK_STATUS_LABEL,
   TASK_STATUS_COLOR,
-  daysUntil,
 } from "@/lib/mock";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, daysUntil } from "@/lib/utils";
 import {
   ArrowLeftIcon,
   WarningIcon,
