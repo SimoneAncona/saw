@@ -1,18 +1,10 @@
-import axios, { AxiosError, AxiosHeaders, AxiosRequestConfig } from "axios";
+import axios, { AxiosError, type AxiosRequestConfig } from "axios";
 
-const AXIOS_INSTANCE = axios.create({ baseURL: import.meta.env.VITE_API_URL });
-let refreshPromise: Promise<void> | null = null;
-
-AXIOS_INSTANCE.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
-  if (token) {
-    if (!config.headers) {
-      config.headers = new AxiosHeaders();
-    }
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
+const AXIOS_INSTANCE = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+  withCredentials: true,
 });
+let refreshPromise: Promise<void> | null = null;
 
 AXIOS_INSTANCE.interceptors.response.use(
   (res) => res,
@@ -40,22 +32,10 @@ AXIOS_INSTANCE.interceptors.response.use(
     ) {
       if (refreshPromise === null) {
         refreshPromise = axios
-          .post<string>(
-            `${import.meta.env.VITE_API_URL}/api/auth/refresh`,
-            { refreshToken: localStorage.getItem("refreshToken") },
-            {
-              headers: {
-                Authorization: `Bearer ${localStorage.getItem("token")}`,
-              },
-            },
-          )
+          .post<string>(`${import.meta.env.VITE_API_URL}/api/auth/refresh`)
           .then(
-            (res) => {
-              localStorage.setItem("token", res.data);
-            },
-            (_) => {
-              localStorage.removeItem("token");
-              localStorage.removeItem("refreshToken");
+            () => {},
+            () => {
               window.location.replace("/login");
             },
           )
@@ -70,6 +50,19 @@ AXIOS_INSTANCE.interceptors.response.use(
     if (err.response?.status === 500) {
       window.dispatchEvent(
         new CustomEvent("api:server-error", {
+          cancelable: true,
+          detail: {
+            message: err.message,
+            url: err.config?.url,
+          },
+        }),
+      );
+      return Promise.reject(err);
+    }
+    if (err.response?.status === 404) {
+      window.dispatchEvent(
+        new CustomEvent("api:not-found-error", {
+          cancelable: true,
           detail: {
             message: err.message,
             url: err.config?.url,
@@ -81,6 +74,7 @@ AXIOS_INSTANCE.interceptors.response.use(
     if (err.response?.status === 401 || err.response?.status === 403) {
       window.dispatchEvent(
         new CustomEvent("api:forbidden-error", {
+          cancelable: true,
           detail: {
             message: err.message,
             url: err.config?.url,
@@ -92,6 +86,7 @@ AXIOS_INSTANCE.interceptors.response.use(
     if (err.response?.status === 400) {
       window.dispatchEvent(
         new CustomEvent("api:validation-error", {
+          cancelable: true,
           detail: {
             message: err.message,
             url: err.config?.url,
@@ -103,6 +98,7 @@ AXIOS_INSTANCE.interceptors.response.use(
     if (err.response?.status === 409) {
       window.dispatchEvent(
         new CustomEvent("api:duplicate-error", {
+          cancelable: true,
           detail: {
             message: err.message,
             url: err.config?.url,

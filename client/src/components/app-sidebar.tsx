@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   Sidebar,
   SidebarContent,
@@ -17,14 +17,20 @@ import {
   UserIcon,
   SignOutIcon,
 } from "@phosphor-icons/react";
+import { useAuth } from "@/hooks/use-auth";
+import { UsersIcon } from "@phosphor-icons/react/dist/ssr";
 
 const NAV = [
   { to: "/", icon: SquaresFourIcon, label: "Dashboard" },
   { to: "/projects", icon: FolderOpenIcon, label: "Projects" },
   { to: "/documents", icon: FilesIcon, label: "Documents" },
+  { to: "/users", icon: UsersIcon, label: "Users" },
 ];
 
 export function AppSidebar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="px-4 py-5">LOGO</SidebarHeader>
@@ -59,13 +65,17 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton tooltip="Profile">
               <UserIcon size={18} />
-              <span>Profile</span>
+              <span>{user?.name ?? "Guest"}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip="Sign out"
               className="text-destructive hover:text-destructive"
+              onClick={() => {
+                logout();
+                navigate("/login");
+              }}
             >
               <SignOutIcon size={18} />
               <span>Sign out</span>

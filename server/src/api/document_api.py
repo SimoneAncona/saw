@@ -1,4 +1,5 @@
 import uuid
+from typing import BinaryIO, Literal
 
 from fastapi import (
     APIRouter,
@@ -12,16 +13,78 @@ from fastapi import (
     UploadFile,
     status,
 )
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db, paginate_query
 from ..entities import Document
 from ..services.auth_service import RequireAuth
 from ..services.file_service import delete_file_if_exists, read_file, write_file
+from ..services.rag_service import (
+    chunk_text,
+    delete_indexed_document,
+    extract_text,
+    index_document,
+    search,
+)
 from .schemas.document_schemas import DocumentResponse
 from .schemas.pagination_schema import PaginationResponse
 
 router = APIRouter(prefix="/document", tags=["Documents"])
+
+
+def indexing(document: Document, file: BinaryIO):
+    chunks = chunk_text(extract_text(document.filename, file))
+    index_document(
+        str(document.id),
+        document.filename,
+        chunks,
+        {
+            "type": document.filename.split(".")[-1].upper(),
+            "project_id": document.project_id if document.project_id is not None else 0,
+            "created_at": document.created_at.timestamp(),
+        },
+    )
+
+
+@router.get("/search", response_model=list[DocumentResponse])
+async def search_documents(
+    q: str,
+    _: RequireAuth,
+    n: int = 5,
+    project_id: int | None = None,
+    type: Literal["PDF", "DOCX", "TXT"] | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    results = search(
+        q,
+        n_results=n,
+        type=type,
+        project_id=project_id,
+    )
+    searched_doc_ids = list({r["doc_id"] for r in results})
+    stmt = select(Document).where(Document.id.in_(searched_doc_ids))
+    result = await db.execute(stmt)
+    doc_map = {str(doc.id): doc for doc in result.scalars().all()}
+
+    docs_title_search = []
+    if len(q) >= 3:
+        title_stmt = (
+            select(Document)
+            .where(
+                Document.id.not_in(searched_doc_ids),
+                Document.filename.icontains(q),
+            )
+            .limit(10)
+        )
+        title_result = await db.execute(title_stmt)
+        docs_title_search = list(title_result.scalars().all())
+
+    matched_docs = [
+        doc_map[str(r["doc_id"])] for r in results if str(r["doc_id"]) in doc_map
+    ]
+
+    return docs_title_search + matched_docs
 
 
 @router.post("/", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
@@ -39,6 +102,7 @@ async def upload_document(
     )
 
     background_tasks.add_task(write_file, str(document.id), file.file)
+    background_tasks.add_task(indexing, document, file.file)
 
     db.add(document)
     await db.commit()
@@ -123,6 +187,7 @@ async def delete_document(
         raise HTTPException(status_code=404, detail="Document not found")
 
     background_tasks.add_task(delete_file_if_exists, str(document.id))
+    background_tasks.add_task(delete_indexed_document, str(document.id))
 
     await db.delete(document)
     await db.commit()

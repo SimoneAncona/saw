@@ -2,11 +2,18 @@ import uvicorn
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.security import APIKeyCookie
 from psycopg.errors import ForeignKeyViolation
 from sqlalchemy.exc import IntegrityError
 
-from src.api import auth_api, document_api, phase_api, project_api, task_api, user_api
+from src.api import (
+    assistant_api,
+    auth_api,
+    document_api,
+    phase_api,
+    project_api,
+    task_api,
+    user_api,
+)
 
 app = FastAPI(swagger_ui_parameters={"persistAuthorization": True})
 
@@ -42,6 +49,7 @@ api.include_router(phase_api.router)
 api.include_router(task_api.router)
 api.include_router(document_api.router)
 api.include_router(auth_api.router)
+api.include_router(assistant_api.router)
 
 app.include_router(api)
 

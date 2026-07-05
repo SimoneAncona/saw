@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { PageLayout } from "@/components/layout";
-import { MOCK_PROJECTS } from "@/lib/mock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -11,25 +10,104 @@ import {
   PencilSimpleIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
-import type { ProjectResponse } from "@/api/orval/schemas/projectResponse.zod";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import * as z from "zod";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { useGetProjectsApiProjectGet } from "@/api/orval/api";
+
+const formSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+});
 
 export default function ProjectsPage() {
+  const navigate = useNavigate();
+
   const [search, setSearch] = useState("");
-  const projects = MOCK_PROJECTS.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase()),
-  );
+  const [open, setOpen] = useState(false);
+  const { data: projects } = useGetProjectsApiProjectGet();
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+    },
+  });
+
+  const handleCreateProject = () => {};
 
   return (
     <PageLayout
       title="Projects"
-      description={`${MOCK_PROJECTS.length} projects`}
+      description={`${projects?.total || 0} projects`}
       actions={
-        <Button size="sm" className="gap-2">
+        <Button
+          size="sm"
+          className="gap-2"
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
           <PlusIcon size={14} weight="bold" />
           New Project
         </Button>
       }
     >
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>New project</DialogTitle>
+            <DialogDescription>Add a new project</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={form.handleSubmit(handleCreateProject)}>
+            <FieldGroup>
+              <Controller
+                name="name"
+                control={form.control}
+                render={({ field }) => (
+                  <Field>
+                    <FieldLabel htmlFor="name">Name</FieldLabel>
+                    <Input {...field} />
+                  </Field>
+                )}
+              ></Controller>
+              <Controller
+                name="description"
+                control={form.control}
+                render={({ field }) => (
+                  <Field>
+                    <FieldLabel htmlFor="description">Description</FieldLabel>
+                    <Input {...field} />
+                  </Field>
+                )}
+              ></Controller>
+            </FieldGroup>
+            <div className="mt-4">
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => setOpen(false)}
+                >
+                  Annulla
+                </Button>
+                <Button type="submit">Crea</Button>
+              </DialogFooter>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
       <div className="space-y-4">
         {/* Search */}
         <div className="relative">
@@ -46,7 +124,7 @@ export default function ProjectsPage() {
         </div>
 
         {/* Projects list */}
-        {projects.length === 0 ? (
+        {projects?.total === 0 ? (
           <div className="py-20 text-center">
             <FolderOpenIcon
               size={40}
@@ -56,44 +134,51 @@ export default function ProjectsPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            {projects.map((project) => (
-              <ProjectRow key={project.id} project={project} />
+            {(projects?.data || []).map((project) => (
+              <div className="group flex items-center gap-3 rounded-lg border bg-card p-3 hover:border-foreground/20 transition-all">
+                <div
+                  className="size-3 rounded-full shrink-0"
+                  style={{ backgroundColor: project.color }}
+                />
+                <div
+                  className="flex-1 min-w-0"
+                  onClick={() => {
+                    navigate(`/projects/${project.id}`);
+                  }}
+                >
+                  <p className="font-medium text-sm hover:underline hover:cursor-pointer">
+                    {project.name}
+                  </p>
+                  {project.description && (
+                    <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                      {project.description}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8"
+                    onClick={() => {
+                      setOpen(true);
+                    }}
+                  >
+                    <PencilSimpleIcon size={14} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-destructive hover:text-destructive"
+                  >
+                    <TrashIcon size={14} />
+                  </Button>
+                </div>
+              </div>
             ))}
           </div>
         )}
       </div>
     </PageLayout>
-  );
-}
-function ProjectRow({ project }: { project: ProjectResponse }) {
-  return (
-    <Link to={`/projects/${project.id}`}>
-      <div className="group flex items-center gap-3 rounded-lg border bg-card p-3 hover:border-foreground/20 transition-all">
-        <div
-          className="size-3 rounded-full shrink-0"
-          style={{ backgroundColor: project.color }}
-        />
-        <div className="flex-1 min-w-0">
-          <p className="font-medium text-sm">{project.name}</p>
-          {project.description && (
-            <p className="text-xs text-muted-foreground mt-0.5 truncate">
-              {project.description}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <Button variant="ghost" size="icon" className="size-8">
-            <PencilSimpleIcon size={14} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 text-destructive hover:text-destructive"
-          >
-            <TrashIcon size={14} />
-          </Button>
-        </div>
-      </div>
-    </Link>
   );
 }

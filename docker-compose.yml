@@ -15,6 +15,8 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile
+    ports:
+      - "3000:3000" # I expose the port just for testing
     environment:
       - DATABASE_URL=postgresql+psycopg://postgres:superpassword@postgres:5432/saw_db
       - CHROMADB_HOST=chromadb
