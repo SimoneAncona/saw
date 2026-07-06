@@ -12,7 +12,7 @@ router = APIRouter(prefix="/assistant", tags=["AI"])
 
 def _sse(event: str, data: dict) -> str:
     """Format one Server-Sent Events message."""
-    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+    return f'{{"event":"{event}","data":{json.dumps(data)}}}\t'
 
 
 async def _event_stream(

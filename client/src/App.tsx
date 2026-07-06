@@ -3,7 +3,7 @@ import DashboardPage from "@/pages/DashboardPage";
 import ProjectsPage from "@/pages/ProjectsPage";
 import DocumentsPage from "@/pages/DocumentsPage";
 import ProjectDetailPage from "@/pages/projects/ProjectDetailPage";
-import PhaseDetailPage from "./pages/projects/PhaseDetailPage";
+import PhaseDetailPage from "@/pages/projects/PhaseDetailPage";
 import { ThemeProvider } from "@/components/theme-provider";
 import LoginPage from "@/pages/LoginPage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -11,7 +11,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import { useEffect } from "react";
 import { AuthProvider } from "@/hooks/use-auth";
-import UsersPage from "./pages/UsersPage";
+import UsersPage from "@/pages/UsersPage";
+import { Agent } from "@/components/assistant";
 
 const queryClient = new QueryClient();
 
@@ -53,6 +54,7 @@ function App() {
         <ThemeProvider>
           <AuthProvider>
             <Toaster />
+            <Agent />
             <Routes>
               <Route path="/" element={<DashboardPage />} />
               <Route path="/projects" element={<ProjectsPage />} />
