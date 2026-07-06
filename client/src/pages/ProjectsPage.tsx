@@ -45,7 +45,7 @@ import { cn } from "@/lib/utils";
 import { Color } from "@/api/orval/schemas";
 
 const formSchema = z.object({
-  name: z.string(),
+  name: z.string().min(1),
   description: z.string(),
   color: Color,
 });
@@ -285,7 +285,7 @@ export default function ProjectsPage() {
                       setEditingProject(project.id);
                       form.reset({
                         name: project.name,
-                        description: project.description,
+                        description: project.description ?? "",
                         color: project.color,
                       });
                       setOpen(true);

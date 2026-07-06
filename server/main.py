@@ -1,3 +1,6 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 import uvicorn
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,13 +17,24 @@ from src.api import (
     task_api,
     user_api,
 )
+from src.database import seed_data
 
-app = FastAPI(swagger_ui_parameters={"persistAuthorization": True})
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("Seeding data...")
+    try:
+        await seed_data()
+    except Exception as e:
+        print(f"Cannot seed: {e}")
+
+    yield
 
 
 app = FastAPI(
     title="SAW API",
     swagger_ui_parameters={"persistAuthorization": True},
+    lifespan=lifespan,
 )
 
 
@@ -54,6 +68,7 @@ api.include_router(auth_api.router)
 api.include_router(assistant_api.router)
 
 app.include_router(api)
+
 
 if __name__ == "__main__":
     uvicorn.run("main:app", port=3000)

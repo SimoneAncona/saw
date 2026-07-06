@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { PageLayout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import type { DocumentResponse } from "@/api/orval/schemas";
 
 export default function DocumentsPage() {
   const [search, setSearch] = useState("");
@@ -42,24 +43,30 @@ export default function DocumentsPage() {
 
   const { mutateAsync: uploadDoc } = useUploadDocumentApiDocumentPost();
 
-  const handleFiles = (files) => {
-    if (!files || files.length === 0) return;
-    const singleFile = files[0];
-    uploadDoc({ data: { file: singleFile, project_id: null } }).then(() => {
-      refetchDocuments();
-    });
-  };
+  const handleFiles = useCallback(
+    (files: File[]) => {
+      if (!files || files.length === 0) return;
+      const singleFile = files[0];
+      uploadDoc({ data: { file: singleFile, project_id: null } }).then(() => {
+        refetchDocuments();
+      });
+    },
+    [refetchDocuments, uploadDoc],
+  );
 
+  // @ts-expect-error no type for file drag event
   const handleFileChange = (e) => {
     handleFiles(e.target.files);
   };
 
   useEffect(() => {
+    // @ts-expect-error no type for file drag event
     const handleDragOver = (e) => {
       e.preventDefault();
       setIsDragging(true);
     };
 
+    // @ts-expect-error no type for file drag event
     const handleDragLeave = (e) => {
       e.preventDefault();
       if (e.clientX === 0 && e.clientY === 0) {
@@ -67,6 +74,7 @@ export default function DocumentsPage() {
       }
     };
 
+    // @ts-expect-error no type for file drag event
     const handleDrop = (e) => {
       e.preventDefault();
       setIsDragging(false);
@@ -84,7 +92,7 @@ export default function DocumentsPage() {
       window.removeEventListener("dragleave", handleDragLeave);
       window.removeEventListener("drop", handleDrop);
     };
-  }, []);
+  }, [handleFiles]);
 
   return (
     <PageLayout
@@ -101,6 +109,7 @@ export default function DocumentsPage() {
           <Button
             size="sm"
             className="gap-2"
+            // @ts-expect-error current type never for some reason
             onClick={() => fileInputRef.current?.click()}
           >
             <PlusIcon size={14} weight="bold" />
@@ -140,13 +149,13 @@ export default function DocumentsPage() {
           </div>
         ) : (
           <div className="space-y-2">
-            {(documents?.data || []).map((doc) => {
+            {(documents?.data || []).map((doc: DocumentResponse) => {
               return (
                 <div className="group flex items-center gap-4 p-4 rounded-lg border bg-card hover:border-foreground/20 transition-all">
                   <div className="size-10 rounded-md border bg-muted flex flex-col items-center justify-center shrink-0 gap-0.5">
                     <FileIcon size={14} className="text-muted-foreground" />
                     <span className="text-[9px]  text-muted-foreground leading-none">
-                      {doc.filename.split(".").pop().toUpperCase()}
+                      {doc.filename.split(".").pop()?.toUpperCase()}
                     </span>
                   </div>
                   <div className="flex-1 min-w-0">
@@ -208,7 +217,7 @@ export default function DocumentsPage() {
                         document.body.appendChild(link);
                         link.click();
 
-                        link.parentNode.removeChild(link);
+                        link.parentNode!.removeChild(link);
                         window.URL.revokeObjectURL(url);
                       }}
                     >

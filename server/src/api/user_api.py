@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..database import get_db, paginate_query
+from ..database import ADMIN_EMAIL, get_db, paginate_query
 from ..entities import User
 from ..services.auth_service import RequireAuth
 from .schemas.pagination_schema import PaginationResponse
@@ -66,6 +66,8 @@ async def delete_user(user_id: int, _: RequireAuth, db: AsyncSession = Depends(g
     user = await db.get(User, user_id)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+    if user.email == ADMIN_EMAIL:
+        raise HTTPException(status_code=403, detail="Cannot delete admin")
 
     await db.delete(user)
     await db.commit()

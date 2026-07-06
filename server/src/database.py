@@ -5,6 +5,11 @@ from typing import AsyncGenerator, Sequence, Type, TypedDict
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from .entities import User
+
+ADMIN_EMAIL = "admin@local.com"
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "defaultpwd")
+
 SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL")
 if SQLALCHEMY_DATABASE_URL is None:
     print("Cannot find DATABASE_URL", file=sys.stderr)
@@ -20,6 +25,17 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             yield db
         finally:
             await db.close()
+
+
+async def seed_data():
+    print("Seeding data")
+    async with AsyncSessionLocal() as db:
+        admin = (
+            await db.execute(select(User).where(User.email == ADMIN_EMAIL))
+        ).scalar_one_or_none()
+        if not admin:
+            db.add(User(name="Admin", email=ADMIN_EMAIL, password=ADMIN_PASSWORD))
+            await db.commit()
 
 
 class PaginatedQueryResult[T](TypedDict):

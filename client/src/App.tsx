@@ -11,6 +11,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import { useEffect } from "react";
 import { AuthProvider } from "@/hooks/use-auth";
+import UsersPage from "./pages/UsersPage";
 
 const queryClient = new QueryClient();
 
@@ -62,6 +63,7 @@ function App() {
               />
               <Route path="/documents" element={<DocumentsPage />} />
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/users" element={<UsersPage />} />
             </Routes>
           </AuthProvider>
         </ThemeProvider>
