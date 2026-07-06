@@ -1,10 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.selectable import Select
 
 from ..database import get_db, paginate_query
-from ..entities import Phase, Task, TaskStatus, User
+from ..entities import Phase, Task, TaskStatus, User, UserSubscription
 from ..services.auth_service import RequireAuth
+from ..services.push_service import send_push
 from .schemas.pagination_schema import PaginationResponse
 from .schemas.task_schemas import TaskCreate, TaskResponse, TaskUpdate
 
@@ -26,6 +28,18 @@ async def create_task(
     db.add(task)
     await db.commit()
     await db.refresh(task)
+
+    for e in payload.assignees:
+        subs = await db.scalars(
+            select(UserSubscription).where(UserSubscription.user_id == e)
+        )
+        for s in subs:
+            send_push(
+                s.subscription,
+                "You have a new task",
+                f"You've been assigned to the task '{task.title}'",
+            )
+
     return task
 
 
@@ -78,6 +92,7 @@ async def update_task(
     for key, value in update_data.items():
         setattr(task, key, value)
 
+    old_assignees = {x.id for x in task.assignees}
     task.assignees = []
     for e in payload.assignees:
         assignee = await db.get(User, e)
@@ -87,6 +102,17 @@ async def update_task(
 
     await db.commit()
     await db.refresh(task)
+    for e in payload.assignees:
+        if e not in old_assignees:
+            subs = await db.scalars(
+                select(UserSubscription).where(UserSubscription.user_id == e)
+            )
+            for s in subs:
+                send_push(
+                    s.subscription,
+                    "You have a new task",
+                    f"You've been assigned to the task '{task.title}'",
+                )
     return task
 
 

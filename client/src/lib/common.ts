@@ -47,3 +47,17 @@ export const PHASE_COLORS = [
     label: "Neutral",
   },
 ];
+
+export const TASK_STATUS_LABEL: Record<number, string> = {
+  0: "Todo",
+  1: "In Progress",
+  2: "Done",
+  3: "Suspended",
+};
+
+export const TASK_STATUS_COLOR: Record<number, string> = {
+  0: "bg-muted text-muted-foreground",
+  1: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+  2: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+  3: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+};

@@ -1,6 +1,6 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { PageLayout } from "@/components/layout";
-import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from "@/lib/mock";
+import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from "@/lib/common";
 import { Button } from "@/components/ui/button";
 import { cn, daysUntil } from "@/lib/utils";
 import {

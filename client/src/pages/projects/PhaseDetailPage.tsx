@@ -15,7 +15,7 @@ import {
   WarningIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from "@/lib/mock";
+import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from "@/lib/common";
 import {
   useCreateTaskApiTaskPost,
   useDeleteTaskApiTaskTaskIdDelete,

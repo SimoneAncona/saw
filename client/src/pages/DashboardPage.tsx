@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { PageLayout } from "@/components/layout";
-import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from "@/lib/mock";
+import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from "@/lib/common";
 import {
   ArrowRightIcon,
   ClockIcon,
@@ -16,6 +16,8 @@ import {
 } from "@/api/orval/api";
 import { useQueries } from "@tanstack/react-query";
 import type { ProjectResponse } from "@/api/orval/schemas";
+import { useEffect } from "react";
+import { registerPushNotifications } from "@/lib/push";
 
 export default function DashboardPage() {
   const projectIds: number[] = JSON.parse(
@@ -33,6 +35,14 @@ export default function DashboardPage() {
     .filter((x) => x) as ProjectResponse[];
   const { data: expiringTasks } = useGetTasksApiTaskGet({ size: 5 });
   const { data: recentDocuments } = useGetDocumentsApiDocumentGet({ size: 5 });
+
+  useEffect(() => {
+    if (!localStorage.getItem("push_registered")) {
+      registerPushNotifications(() => {
+        localStorage.setItem("push_registered", "true");
+      });
+    }
+  });
 
   return (
     <PageLayout title="Dashboard" description="Welcome back">

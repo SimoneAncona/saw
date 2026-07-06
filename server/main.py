@@ -14,6 +14,7 @@ from src.api import (
     document_api,
     phase_api,
     project_api,
+    push_api,
     task_api,
     user_api,
 )
@@ -66,6 +67,7 @@ api.include_router(task_api.router)
 api.include_router(document_api.router)
 api.include_router(auth_api.router)
 api.include_router(assistant_api.router)
+api.include_router(push_api.router)
 
 app.include_router(api)
 
