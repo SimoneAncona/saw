@@ -1,12 +1,6 @@
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { PageLayout } from "@/components/layout";
-import {
-  MOCK_PROJECTS,
-  MOCK_PHASES,
-  MOCK_TASKS,
-  TASK_STATUS_LABEL,
-  TASK_STATUS_COLOR,
-} from "@/lib/mock";
+import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from "@/lib/mock";
 import { Button } from "@/components/ui/button";
 import { cn, daysUntil } from "@/lib/utils";
 import {
@@ -16,60 +10,128 @@ import {
   CircleIcon,
   ClockIcon,
   CaretRightIcon,
+  PlusIcon,
 } from "@phosphor-icons/react";
-import { CreatePhaseDialog } from "@/components/ui/create-phase-dialog";
+import {
+  useCreatePhaseApiPhasePost,
+  useGetPhasesApiPhaseGet,
+  useGetProjectApiProjectProjectIdGet,
+  useGetTasksApiTaskGet,
+} from "@/api/orval/api";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import * as z from "zod";
+import { Color } from "@/api/orval/schemas";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { PHASE_COLORS } from "@/lib/common";
+import { useState } from "react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+const formSchema = z.object({
+  name: z.string().min(1),
+  color: Color,
+  description: z.string(),
+  start: z.string(),
+  end: z.string(),
+});
 
 export default function ProjectDetailPage() {
   const { id } = useParams();
-  const project = MOCK_PROJECTS.find((p) => p.id === Number(id));
-  const phases = MOCK_PHASES.filter((ph) => ph.projectId === Number(id));
-  const tasks = MOCK_TASKS.filter((t) =>
-    phases.some((ph) => ph.id === t.phaseId),
-  );
+  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const { data: project } = useGetProjectApiProjectProjectIdGet(Number(id));
+  const { data: phases, refetch: refetchPhases } = useGetPhasesApiPhaseGet({
+    project_id: Number(id),
+  });
+  const { data: tasks } = useGetTasksApiTaskGet({ project_id: Number(id) });
 
-  function handleCreatePhase(input: {
-    projectId: number;
-    name: string;
-    description: string;
-    start: string;
-    end: string;
-    color: string;
-  }) {
-    console.log("create phase", input);
-  }
+  const { mutateAsync: createPhase } = useCreatePhaseApiPhasePost();
 
-  if (!project) {
-    return (
-      <PageLayout title="Not found">
-        <p className="text-muted-foreground text-sm">Project not found.</p>
-        <Button asChild variant="ghost" size="sm" className="mt-4">
-          <Link to="/projects">
-            <ArrowLeftIcon size={14} className="mr-1" /> Back to projects
-          </Link>
-        </Button>
-      </PageLayout>
-    );
+  const defaultValues: z.infer<typeof formSchema> = {
+    name: "",
+    color: "blue",
+    description: "",
+    start: "",
+    end: "",
+  };
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: defaultValues,
+  });
+
+  const handlePhaseCreate = (d: z.infer<typeof formSchema>) => {
+    createPhase({
+      data: {
+        name: d.name,
+        description: d.description ? d.description : null,
+        color: d.color,
+        projectId: Number(id),
+        start: d.start,
+        end: d.end,
+      },
+    }).then(() => {
+      refetchPhases();
+      setOpen(false);
+    });
+  };
+
+  if (!project || !phases || !tasks) {
+    return <></>;
   }
 
   const now = new Date();
-  const currentPhase = phases.find(
+  const currentPhase = phases.data.find(
     (ph) => new Date(ph.start) <= now && new Date(ph.end) >= now,
   );
-  const expiringTasks = tasks
+  const expiringTasks = tasks.data
     .filter((t) => t.status !== 2 && t.status !== 3)
     .sort((a, b) => new Date(a.end).getTime() - new Date(b.end).getTime())
     .slice(0, 5);
 
-  const ganttStart = phases.length
-    ? new Date(Math.min(...phases.map((p) => new Date(p.start).getTime())))
+  const ganttStart = phases.total
+    ? new Date(Math.min(...phases.data.map((p) => new Date(p.start).getTime())))
     : now;
-  const ganttEnd = phases.length
-    ? new Date(Math.max(...phases.map((p) => new Date(p.end).getTime())))
+  const ganttEnd = phases.total
+    ? new Date(Math.max(...phases.data.map((p) => new Date(p.end).getTime())))
     : now;
   const totalMs = ganttEnd.getTime() - ganttStart.getTime() || 1;
 
-  function pct(date: string) {
-    return ((new Date(date).getTime() - ganttStart.getTime()) / totalMs) * 100;
+  const weekTicks = (() => {
+    const ticks: Date[] = [];
+    const d = new Date(ganttStart);
+    while (d <= ganttEnd) {
+      ticks.push(new Date(d));
+      d.setDate(d.getDate() + 7);
+    }
+    return ticks;
+  })();
+
+  const formatTick = (date: Date) =>
+    date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+  function pct(date: Date) {
+    return ((date.getTime() - ganttStart.getTime()) / totalMs) * 100;
   }
   function width(start: string, end: string) {
     return (
@@ -146,13 +208,33 @@ export default function ProjectDetailPage() {
             </div>
 
             {/* Rows */}
-            <div className="space-y-2 min-w-120">
-              {phases.map((phase) => (
+            <div className="space-y-2 min-w-120 relative">
+              {/* Week gridlines, spanning behind all rows */}
+              <div className="pointer-events-none absolute inset-0 ml-[6.5rem]">
+                {weekTicks.map((tick, i) => (
+                  <div
+                    key={i}
+                    className="absolute top-0 bottom-0 w-px bg-border"
+                    style={{ left: `${pct(tick)}%` }}
+                  />
+                ))}
+              </div>
+
+              {phases.data.map((phase) => (
                 <div key={phase.id} className="flex items-center gap-3">
                   <span className="text-xs text-muted-foreground w-24 shrink-0 truncate">
                     {phase.name}
                   </span>
                   <div className="relative flex-1 h-6 bg-muted rounded">
+                    {/* Week tick lines (repeated per-row so they sit above the bg-muted rect) */}
+                    {weekTicks.map((tick, i) => (
+                      <div
+                        key={i}
+                        className="absolute top-0 bottom-0 w-px bg-foreground/10 z-10"
+                        style={{ left: `${pct(tick)}%` }}
+                      />
+                    ))}
+
                     {/* Today line */}
                     {todayPct >= 0 && todayPct <= 100 && (
                       <div
@@ -160,34 +242,68 @@ export default function ProjectDetailPage() {
                         style={{ left: `${todayPct}%` }}
                       />
                     )}
-                    <div
-                      className="absolute top-1 bottom-1 rounded transition-all"
-                      style={{
-                        left: `${pct(phase.start)}%`,
-                        width: `${width(phase.start, phase.end)}%`,
-                        backgroundColor: phase.color,
-                        opacity: phase.id === currentPhase?.id ? 1 : 0.5,
-                      }}
-                    />
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div
+                          onClick={() => {
+                            navigate(`/projects/${id}/phases/${phase.id}`);
+                          }}
+                          className={cn(
+                            "absolute top-1 bottom-1 rounded transition-all cursor-pointer",
+                            PHASE_COLORS.find((x) => x.value == phase.color)
+                              ?.bgClass,
+                          )}
+                          style={{
+                            left: `${pct(new Date(phase.start))}%`,
+                            width: `${width(phase.start, phase.end)}%`,
+                            opacity: phase.id === currentPhase?.id ? 1 : 0.5,
+                          }}
+                        />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="text-xs">
+                          {phase.name}:{" "}
+                          {new Date(phase.start).toLocaleDateString("en-GB", {
+                            day: "numeric",
+                            month: "short",
+                          })}{" "}
+                          –{" "}
+                          {new Date(phase.end).toLocaleDateString("en-GB", {
+                            day: "numeric",
+                            month: "short",
+                          })}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
                   </div>
                 </div>
               ))}
             </div>
 
-            {/* Today label */}
-            {todayPct >= 0 && todayPct <= 100 && (
-              <div className="mt-2 flex">
-                <div className="w-24 shrink-0" />
-                <div className="relative flex-1">
+            {/* Week + today labels */}
+            <div className="mt-2 flex">
+              <div className="w-24 shrink-0" />
+              <div className="relative flex-1 h-4">
+                {weekTicks.map((tick, i) => (
                   <span
-                    className="absolute text-xs text-muted-foreground -translate-x-1/2"
+                    key={i}
+                    className="absolute text-[10px] text-muted-foreground -translate-x-1/2"
+                    style={{ left: `${pct(tick)}%` }}
+                  >
+                    {formatTick(tick)}
+                  </span>
+                ))}
+                {todayPct >= 0 && todayPct <= 100 && (
+                  <span
+                    className="absolute text-xs font-medium text-foreground -translate-x-1/2"
                     style={{ left: `${todayPct}%` }}
                   >
                     today
                   </span>
-                </div>
+                )}
               </div>
-            )}
+            </div>
           </div>
         </section>
 
@@ -196,13 +312,137 @@ export default function ProjectDetailPage() {
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold">Phases</h2>
-              <CreatePhaseDialog
-                projectId={project.id}
-                onCreate={handleCreatePhase}
-              />
+              <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                  <Button size="sm" variant="outline" className="gap-2">
+                    <PlusIcon size={14} weight="bold" />
+                    Add Phase
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-md">
+                  <DialogHeader>
+                    <DialogTitle>New phase</DialogTitle>
+                    <DialogDescription>
+                      Add a phase to track a stage of this project's timeline.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={form.handleSubmit(handlePhaseCreate)}>
+                    <FieldGroup>
+                      <Controller
+                        name="name"
+                        control={form.control}
+                        render={({ field, fieldState }) => (
+                          <Field>
+                            <FieldLabel htmlFor="name">Name</FieldLabel>
+                            <Input {...field} />
+                            <FieldError>{fieldState.error?.message}</FieldError>
+                          </Field>
+                        )}
+                      />
+                      <Controller
+                        name="description"
+                        control={form.control}
+                        render={({ field, fieldState }) => (
+                          <Field>
+                            <FieldLabel htmlFor="description">
+                              Description
+                            </FieldLabel>
+                            <Textarea {...field} />
+                            <FieldError>{fieldState.error?.message}</FieldError>
+                          </Field>
+                        )}
+                      />
+                      <div className="flex flex-row gap-4">
+                        <Controller
+                          name="start"
+                          control={form.control}
+                          render={({ field, fieldState }) => (
+                            <Field>
+                              <FieldLabel htmlFor="start">Start</FieldLabel>
+                              <Input type="date" {...field} />
+                              <FieldError>
+                                {fieldState.error?.message}
+                              </FieldError>
+                            </Field>
+                          )}
+                        />
+                        <Controller
+                          name="end"
+                          control={form.control}
+                          render={({ field, fieldState }) => (
+                            <Field>
+                              <FieldLabel htmlFor="end">End</FieldLabel>
+                              <Input type="date" {...field} />
+                              <FieldError>
+                                {fieldState.error?.message}
+                              </FieldError>
+                            </Field>
+                          )}
+                        />
+                      </div>
+                      <Controller
+                        name="color"
+                        control={form.control}
+                        defaultValue="blue"
+                        render={({ field }) => (
+                          <Field>
+                            <FieldLabel>Phase Color</FieldLabel>
+                            <RadioGroup
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                              className="flex flex-wrap gap-3 mt-2"
+                            >
+                              {PHASE_COLORS.map((color) => (
+                                <div
+                                  key={color.value}
+                                  className="flex items-center"
+                                >
+                                  <RadioGroupItem
+                                    value={color.value}
+                                    id={`color-${color.value}`}
+                                    className="sr-only" // Hides the default standard radio circle
+                                  />
+                                  <label
+                                    htmlFor={`color-${color.value}`}
+                                    className={`
+                                              h-8 w-8 rounded-full cursor-pointer transition-all border-2
+                                              ${color.bgClass}
+                                              ${
+                                                field.value === color.value
+                                                  ? "border-foreground scale-110 ring-2 ring-ring ring-offset-2"
+                                                  : "border-transparent opacity-80 hover:opacity-100"
+                                              }
+                                            `}
+                                    title={color.label}
+                                  />
+                                </div>
+                              ))}
+                            </RadioGroup>
+                          </Field>
+                        )}
+                      ></Controller>
+                    </FieldGroup>
+                    <div className="mt-4">
+                      <DialogFooter>
+                        <Button
+                          variant="outline"
+                          type="button"
+                          onClick={() => {
+                            setOpen(false);
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button type="submit">Create Phase</Button>
+                      </DialogFooter>
+                    </div>
+                  </form>
+                  <DialogFooter></DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
             <div className="space-y-2">
-              {phases.map((phase) => {
+              {phases.data.map((phase) => {
                 const isPast = new Date(phase.end) < now;
                 const isCurrent = phase.id === currentPhase?.id;
                 return (
@@ -271,7 +511,7 @@ export default function ProjectDetailPage() {
                   </Link>
                 );
               })}
-              {phases.length === 0 && (
+              {phases.total === 0 && (
                 <p className="text-sm text-muted-foreground py-4 text-center">
                   No phases yet
                 </p>

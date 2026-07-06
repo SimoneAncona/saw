@@ -27,9 +27,16 @@ async def get_phases(
     _: RequireAuth,
     page: int = Query(1, ge=1),
     size: int = Query(10, ge=1, le=100),
+    project_id: int | None = None,
     db: AsyncSession = Depends(get_db),
 ):
-    return await paginate_query(db, Phase, page, size)
+    return await paginate_query(
+        db,
+        Phase,
+        page,
+        size,
+        (lambda x: x.where(Phase.project_id == project_id)) if project_id else None,
+    )
 
 
 @router.get("/{phase_id}", response_model=PhaseResponse)

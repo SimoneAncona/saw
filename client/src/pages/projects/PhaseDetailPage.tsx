@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { PageLayout } from "@/components/layout";
-import { MOCK_PROJECTS, MOCK_PHASES, MOCK_TASKS } from "@/lib/mock";
 import { Button } from "@/components/ui/button";
 import { cn, daysUntil } from "@/lib/utils";
 import {
@@ -14,14 +13,17 @@ import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from "@/lib/mock";
 import { CreateTaskDialog } from "@/components/ui/create-task-dialog";
 import { TaskDetailModal } from "@/components/ui/task-detail-modal";
 import type { TaskResponse } from "@/api/orval/schemas/taskResponse.zod";
+import {
+  useGetPhaseApiPhasePhaseIdGet,
+  useGetProjectApiProjectProjectIdGet,
+  useGetTasksApiTaskGet,
+} from "@/api/orval/api";
 
 export default function PhaseDetailPage() {
   const { id, phaseId } = useParams();
-  const project = MOCK_PROJECTS.find((p) => p.id === Number(id));
-  const phase = MOCK_PHASES.find((ph) => ph.id === Number(phaseId));
-  const tasks = MOCK_TASKS.filter((t) => t.phaseId === Number(phaseId)).sort(
-    (a, b) => new Date(a.end).getTime() - new Date(b.end).getTime(),
-  );
+  const { data: project } = useGetProjectApiProjectProjectIdGet(Number(id));
+  const { data: phase } = useGetPhaseApiPhasePhaseIdGet(Number(phaseId));
+  const { data: tasks } = useGetTasksApiTaskGet({ phase_id: Number(phaseId) });
 
   const [selectedTask, setSelectedTask] = useState<TaskResponse | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -42,7 +44,7 @@ export default function PhaseDetailPage() {
     console.log("create task", input);
   }
 
-  if (!project || !phase) {
+  if (!project || !phase || !tasks) {
     return (
       <PageLayout title="Not found">
         <p className="text-muted-foreground text-sm">Phase not found.</p>
@@ -55,7 +57,7 @@ export default function PhaseDetailPage() {
     );
   }
 
-  const done = tasks.filter((t) => t.status === 2).length;
+  const done = tasks.data.filter((t) => t.status === 2).length;
 
   const STATUS_GROUPS: { status: number; label: string }[] = [
     { status: 0, label: "To do" },
@@ -67,7 +69,7 @@ export default function PhaseDetailPage() {
   return (
     <PageLayout
       title={phase.name}
-      description={`${project.name} · ${done}/${tasks.length} tasks done`}
+      description={`${project.name} · ${done}/${tasks.total} tasks done`}
       actions={
         <div className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm">
@@ -112,7 +114,7 @@ export default function PhaseDetailPage() {
 
         <section className="space-y-6">
           <h2 className="text-sm font-semibold">Tasks</h2>
-          {tasks.length === 0 ? (
+          {tasks.total === 0 ? (
             <div className="py-16 text-center">
               <CircleIcon
                 size={32}
@@ -124,7 +126,7 @@ export default function PhaseDetailPage() {
             </div>
           ) : (
             STATUS_GROUPS.map(({ status, label }) => {
-              const groupTasks = tasks.filter((t) => t.status === status);
+              const groupTasks = tasks.data.filter((t) => t.status === status);
               if (groupTasks.length === 0) return null;
               return (
                 <div key={status} className="space-y-2">

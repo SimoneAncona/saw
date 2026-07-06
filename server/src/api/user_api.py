@@ -51,6 +51,9 @@ async def update_user(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
+    if user.email == ADMIN_EMAIL:
+        raise HTTPException(status_code=403, detail="Cannot update admin")
+
     update_data = payload.model_dump(exclude_unset=True, exclude_none=True)
 
     for key, value in update_data.items():

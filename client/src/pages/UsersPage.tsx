@@ -235,9 +235,7 @@ export default function UsersPage() {
                     : ""}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm hover:underline hover:cursor-pointer">
-                    {user.name}
-                  </p>
+                  <p className="font-medium text-sm">{user.name}</p>
                   <p className="text-xs text-muted-foreground mt-0.5 truncate">
                     {user.email}
                   </p>
@@ -276,7 +274,7 @@ export default function UsersPage() {
                           Are you absolutely sure?
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                          {currentUser.id == user.id
+                          {currentUser?.id == user.id
                             ? "You are deleting yourself, you will logout automatically"
                             : "This action cannot be undone."}
                         </AlertDialogDescription>
@@ -286,7 +284,7 @@ export default function UsersPage() {
                         <AlertDialogAction
                           onClick={() => {
                             deleteUser({ userId: user.id }).then(() => {
-                              if (currentUser.id == user.id) {
+                              if (currentUser?.id == user.id) {
                                 logout();
                                 navigate("/login");
                               } else {

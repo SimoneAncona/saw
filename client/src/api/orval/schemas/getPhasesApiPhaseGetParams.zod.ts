@@ -14,7 +14,8 @@ export const getPhasesApiPhaseGetParamsSizeMax = 100;
 
 export const GetPhasesApiPhaseGetParams = zod.object({
   "page": zod.number().min(1).default(getPhasesApiPhaseGetParamsPageDefault),
-  "size": zod.number().min(1).max(getPhasesApiPhaseGetParamsSizeMax).default(getPhasesApiPhaseGetParamsSizeDefault)
+  "size": zod.number().min(1).max(getPhasesApiPhaseGetParamsSizeMax).default(getPhasesApiPhaseGetParamsSizeDefault),
+  "project_id": zod.union([zod.number(),zod.null()]).optional()
 })
 
 export type GetPhasesApiPhaseGetParams = zod.input<typeof GetPhasesApiPhaseGetParams>;

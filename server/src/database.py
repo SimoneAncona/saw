@@ -1,9 +1,10 @@
 import os
 import sys
-from typing import AsyncGenerator, Sequence, Type, TypedDict
+from typing import AsyncGenerator, Callable, Sequence, Type, TypedDict
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.sql.selectable import Select
 
 from .entities import User
 
@@ -47,7 +48,11 @@ class PaginatedQueryResult[T](TypedDict):
 
 
 async def paginate_query[T](
-    session: AsyncSession, model: Type[T], page: int = 1, size: int = 10
+    session: AsyncSession,
+    model: Type[T],
+    page: int = 1,
+    size: int = 10,
+    where: Callable[[Select[tuple[T]]], Select[tuple[T]]] | None = None,
 ) -> PaginatedQueryResult:
     """
     Applies standard offset/limit pagination to a query and returns total count metadata.
@@ -63,7 +68,10 @@ async def paginate_query[T](
     total_result = await session.execute(count_stmt)
     total = total_result.scalar() or 0
 
-    items_stmt = select(model).offset(offset).limit(size)
+    items_stmt = select(model)
+    if where:
+        items_stmt = where(items_stmt)
+    items_stmt = items_stmt.offset(offset).limit(size)
     items_result = await session.execute(items_stmt)
     items = items_result.scalars().all()
 

@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.selectable import Select
 
 from ..database import get_db, paginate_query
-from ..entities import Task, User
+from ..entities import Phase, Task, User
 from ..services.auth_service import RequireAuth
 from .schemas.pagination_schema import PaginationResponse
 from .schemas.task_schemas import TaskCreate, TaskResponse, TaskUpdate
@@ -33,9 +34,18 @@ async def get_tasks(
     _: RequireAuth,
     page: int = Query(1, ge=1),
     size: int = Query(10, ge=1, le=100),
+    phase_id: int | None = None,
+    project_id: int | None = None,
     db: AsyncSession = Depends(get_db),
 ):
-    return await paginate_query(db, Task, page, size)
+    def where_stm(q: Select[tuple[Task]]):
+        if phase_id:
+            q = q.where(Task.phase_id == phase_id)
+        if project_id:
+            q = q.where(Task.phase.has(Phase.project_id == project_id))
+        return q
+
+    return await paginate_query(db, Task, page, size, where_stm)
 
 
 @router.get("/{task_id}", response_model=TaskResponse)
