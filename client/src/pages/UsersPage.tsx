@@ -32,6 +32,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/hooks/use-auth";
 import { cn, getDeterministicGradient } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -43,13 +44,23 @@ import {
 } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
 import * as z from "zod";
 
-const formSchema = z.object({
-  email: z.email(),
-  name: z.string().min(1),
-  password: z.string().min(6),
-});
+const formSchema = z.discriminatedUnion("isEditing", [
+  z.object({
+    isEditing: z.literal(false),
+    email: z.email(),
+    name: z.string().min(1),
+    password: z.string().min(6),
+  }),
+  z.object({
+    isEditing: z.literal(true),
+    email: z.email(),
+    name: z.string().min(1),
+    password: z.union([z.string().min(6), z.string().length(0)]),
+  }),
+]);
 
 export default function UsersPage() {
   const [search, setSearch] = useState("");
@@ -59,8 +70,12 @@ export default function UsersPage() {
   const { mutateAsync: createUser } = useCreateUserApiUserPost();
   const { mutateAsync: editUser } = useUpdateUserApiUserUserIdPut();
   const { mutateAsync: deleteUser } = useDeleteUserApiUserUserIdDelete();
+  const navigate = useNavigate();
+
+  const { user: currentUser, logout } = useAuth();
 
   const defaultValues: z.infer<typeof formSchema> = {
+    isEditing: false,
     email: "",
     name: "",
     password: "",
@@ -153,6 +168,11 @@ export default function UsersPage() {
                 render={({ field, fieldState }) => (
                   <Field>
                     <FieldLabel htmlFor="password">Password</FieldLabel>
+                    {editingUser && (
+                      <p className="text-gray-400">
+                        Leave blank to keep the password unchanged
+                      </p>
+                    )}
                     <Input {...field} />
                     <FieldError>{fieldState.error?.message}</FieldError>
                   </Field>
@@ -204,7 +224,7 @@ export default function UsersPage() {
               <div className="group flex items-center gap-3 rounded-lg border bg-card p-3 hover:border-foreground/20 transition-all">
                 <div
                   className={cn(
-                    "w-10 h-10 rounded-full flex justify-center items-center font-bold",
+                    "w-10 h-10 rounded-full flex justify-center items-center font-bold text-white",
                     getDeterministicGradient(user.name[0]),
                     user.name.includes(" ") ? "text-sm" : "text-xl",
                   )}
@@ -227,7 +247,16 @@ export default function UsersPage() {
                     variant="ghost"
                     size="icon"
                     className="size-8"
-                    onClick={() => {}}
+                    onClick={() => {
+                      setOpen(true);
+                      form.reset({
+                        isEditing: true,
+                        name: user.name,
+                        email: user.email,
+                        password: "",
+                      });
+                      setEditingUser(user.id);
+                    }}
                   >
                     <PencilSimpleIcon size={14} />
                   </Button>
@@ -247,7 +276,9 @@ export default function UsersPage() {
                           Are you absolutely sure?
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                          This action cannot be undone.
+                          {currentUser.id == user.id
+                            ? "You are deleting yourself, you will logout automatically"
+                            : "This action cannot be undone."}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
@@ -255,7 +286,12 @@ export default function UsersPage() {
                         <AlertDialogAction
                           onClick={() => {
                             deleteUser({ userId: user.id }).then(() => {
-                              refetchUsers();
+                              if (currentUser.id == user.id) {
+                                logout();
+                                navigate("/login");
+                              } else {
+                                refetchUsers();
+                              }
                             });
                           }}
                         >
