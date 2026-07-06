@@ -16,7 +16,8 @@ export const GetTasksApiTaskGetParams = zod.object({
   "page": zod.number().min(1).default(getTasksApiTaskGetParamsPageDefault),
   "size": zod.number().min(1).max(getTasksApiTaskGetParamsSizeMax).default(getTasksApiTaskGetParamsSizeDefault),
   "phase_id": zod.union([zod.number(),zod.null()]).optional(),
-  "project_id": zod.union([zod.number(),zod.null()]).optional()
+  "project_id": zod.union([zod.number(),zod.null()]).optional(),
+  "assigned_to": zod.union([zod.number(),zod.null()]).optional()
 })
 
 export type GetTasksApiTaskGetParams = zod.input<typeof GetTasksApiTaskGetParams>;

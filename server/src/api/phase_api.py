@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.selectable import Select
 
 from ..database import get_db, paginate_query
 from ..entities import Phase
@@ -30,13 +31,13 @@ async def get_phases(
     project_id: int | None = None,
     db: AsyncSession = Depends(get_db),
 ):
-    return await paginate_query(
-        db,
-        Phase,
-        page,
-        size,
-        (lambda x: x.where(Phase.project_id == project_id)) if project_id else None,
-    )
+    def query_stmt(q: Select[tuple[Phase]]):
+        q = q.order_by(Phase.end)
+        if project_id:
+            q = q.where(Phase.project_id == project_id)
+        return q
+
+    return await paginate_query(db, Phase, page, size, query_stmt)
 
 
 @router.get("/{phase_id}", response_model=PhaseResponse)

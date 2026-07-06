@@ -1,6 +1,6 @@
 import datetime
 import uuid
-from enum import Enum
+from enum import IntEnum
 
 from passlib.context import CryptContext
 from sqlalchemy import Column, ForeignKey, String, Table, UniqueConstraint
@@ -79,7 +79,7 @@ class Phase(Base):
     )
 
 
-class TaskStatus(Enum):
+class TaskStatus(IntEnum):
     TODO = 0
     IN_PROGRESS = 1
     DONE = 2

@@ -52,7 +52,7 @@ async def paginate_query[T](
     model: Type[T],
     page: int = 1,
     size: int = 10,
-    where: Callable[[Select[tuple[T]]], Select[tuple[T]]] | None = None,
+    query: Callable[[Select[tuple[T]]], Select[tuple[T]]] | None = None,
 ) -> PaginatedQueryResult:
     """
     Applies standard offset/limit pagination to a query and returns total count metadata.
@@ -64,13 +64,14 @@ async def paginate_query[T](
 
     offset = (page - 1) * size
 
-    count_stmt = select(func.count()).select_from(model)
+    items_stmt = select(model)
+    if query:
+        items_stmt = query(items_stmt)
+
+    count_stmt = select(func.count()).select_from(items_stmt.subquery())
     total_result = await session.execute(count_stmt)
     total = total_result.scalar() or 0
 
-    items_stmt = select(model)
-    if where:
-        items_stmt = where(items_stmt)
     items_stmt = items_stmt.offset(offset).limit(size)
     items_result = await session.execute(items_stmt)
     items = items_result.scalars().all()

@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.selectable import Select
 
 from ..database import get_db, paginate_query
-from ..entities import Phase, Task, User
+from ..entities import Phase, Task, TaskStatus, User
 from ..services.auth_service import RequireAuth
 from .schemas.pagination_schema import PaginationResponse
 from .schemas.task_schemas import TaskCreate, TaskResponse, TaskUpdate
@@ -36,16 +36,23 @@ async def get_tasks(
     size: int = Query(10, ge=1, le=100),
     phase_id: int | None = None,
     project_id: int | None = None,
+    assigned_to: int | None = None,
+    statuses: list[TaskStatus] | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
 ):
-    def where_stm(q: Select[tuple[Task]]):
+    def query_stmt(q: Select[tuple[Task]]):
+        q = q.order_by(Task.end)
         if phase_id:
             q = q.where(Task.phase_id == phase_id)
         if project_id:
             q = q.where(Task.phase.has(Phase.project_id == project_id))
+        if assigned_to:
+            q = q.where(Task.assignees.any(User.id == assigned_to))
+        if statuses:
+            q = q.where(Task.status.in_(statuses))
         return q
 
-    return await paginate_query(db, Task, page, size, where_stm)
+    return await paginate_query(db, Task, page, size, query_stmt)
 
 
 @router.get("/{task_id}", response_model=TaskResponse)

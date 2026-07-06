@@ -41,3 +41,8 @@ export function getDeterministicGradient(char: string) {
   const selectedPair = colorPairs[index];
   return `bg-gradient-to-br ${selectedPair.from} ${selectedPair.to}`;
 }
+
+export function toDateInputValue(value: string | null | undefined): string {
+  if (!value) return "";
+  return value.slice(0, 10);
+}

@@ -173,7 +173,7 @@ export default function UsersPage() {
                         Leave blank to keep the password unchanged
                       </p>
                     )}
-                    <Input {...field} />
+                    <Input type="password" {...field} />
                     <FieldError>{fieldState.error?.message}</FieldError>
                   </Field>
                 )}

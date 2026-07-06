@@ -41,7 +41,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { PHASE_COLORS } from "@/lib/common";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Tooltip,
   TooltipContent,
@@ -95,6 +95,18 @@ export default function ProjectDetailPage() {
       setOpen(false);
     });
   };
+
+  useEffect(() => {
+    if (project) {
+      let recent: number[] = JSON.parse(
+        localStorage.getItem("recent_projects") ?? "[]",
+      );
+      if (recent.includes(Number(id))) return;
+      recent = [Number(id), ...recent];
+      recent = recent.slice(0, 3);
+      localStorage.setItem("recent_projects", JSON.stringify(recent));
+    }
+  }, [project, id]);
 
   if (!project || !phases || !tasks) {
     return <></>;
@@ -210,7 +222,7 @@ export default function ProjectDetailPage() {
             {/* Rows */}
             <div className="space-y-2 min-w-120 relative">
               {/* Week gridlines, spanning behind all rows */}
-              <div className="pointer-events-none absolute inset-0 ml-[6.5rem]">
+              <div className="pointer-events-none absolute inset-0 ml-26">
                 {weekTicks.map((tick, i) => (
                   <div
                     key={i}
@@ -437,7 +449,6 @@ export default function ProjectDetailPage() {
                       </DialogFooter>
                     </div>
                   </form>
-                  <DialogFooter></DialogFooter>
                 </DialogContent>
               </Dialog>
             </div>

@@ -1,12 +1,6 @@
 import { Link } from "react-router-dom";
 import { PageLayout } from "@/components/layout";
-import {
-  MOCK_PROJECTS,
-  MOCK_TASKS,
-  MOCK_DOCUMENTS,
-  TASK_STATUS_LABEL,
-  TASK_STATUS_COLOR,
-} from "@/lib/mock";
+import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from "@/lib/mock";
 import {
   ArrowRightIcon,
   ClockIcon,
@@ -15,13 +9,30 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react";
 import { cn, daysUntil, formatBytes } from "@/lib/utils";
+import {
+  useGetDocumentsApiDocumentGet,
+  useGetProjectApiProjectProjectIdGetHook,
+  useGetTasksApiTaskGet,
+} from "@/api/orval/api";
+import { useQueries } from "@tanstack/react-query";
+import type { ProjectResponse } from "@/api/orval/schemas";
 
 export default function DashboardPage() {
-  const recentProjects = MOCK_PROJECTS.slice(0, 4);
-  const expiringTasks = MOCK_TASKS.filter((t) => t.status !== 2)
-    .sort((a, b) => new Date(a.end).getTime() - new Date(b.end).getTime())
-    .slice(0, 5);
-  const recentDocuments = MOCK_DOCUMENTS.slice(0, 4);
+  const projectIds: number[] = JSON.parse(
+    localStorage.getItem("recent_projects") ?? "[]",
+  );
+  const fetchProjectFn = useGetProjectApiProjectProjectIdGetHook();
+  const results = useQueries({
+    queries: projectIds.map((id) => ({
+      queryKey: ["projects", id] as const,
+      queryFn: () => fetchProjectFn(id),
+    })),
+  });
+  const recentProjects = results
+    .map((x) => x.data)
+    .filter((x) => x) as ProjectResponse[];
+  const { data: expiringTasks } = useGetTasksApiTaskGet({ size: 5 });
+  const { data: recentDocuments } = useGetDocumentsApiDocumentGet({ size: 5 });
 
   return (
     <PageLayout title="Dashboard" description="Welcome back">
@@ -41,42 +52,48 @@ export default function DashboardPage() {
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {recentProjects.map((project) => (
-              <Link
-                key={project.id}
-                to={`/projects/${project.id}`}
-                className="group block p-4 rounded-lg border bg-card hover:border-foreground/20 hover:shadow-sm transition-all"
-              >
-                <div className="flex items-start gap-3">
-                  <div
-                    className="mt-0.5 size-3 rounded-full shrink-0"
-                    style={{ backgroundColor: project.color }}
-                  />
-                  <div className="min-w-0">
-                    <p className="font-medium text-sm truncate group-hover:text-foreground transition-colors">
-                      {project.name}
-                    </p>
-                    {project.description && (
-                      <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                        {project.description}
+            {recentProjects.length === 0 ? (
+              <div className="col-span-2 row-span-2 flex flex-row justify-center items-center text-gray-400">
+                No recent projects
+              </div>
+            ) : (
+              recentProjects.map((project: ProjectResponse) => (
+                <Link
+                  key={project.id}
+                  to={`/projects/${project.id}`}
+                  className="group block p-4 rounded-lg border bg-card hover:border-foreground/20 hover:shadow-sm transition-all"
+                >
+                  <div className="flex items-start gap-3">
+                    <div
+                      className="mt-0.5 size-3 rounded-full shrink-0"
+                      style={{ backgroundColor: project.color }}
+                    />
+                    <div className="min-w-0">
+                      <p className="font-medium text-sm truncate group-hover:text-foreground transition-colors">
+                        {project.name}
                       </p>
-                    )}
-                    {project.updatedAt && (
-                      <p className="text-xs text-muted-foreground/60 mt-2">
-                        Updated{" "}
-                        {new Date(project.updatedAt).toLocaleDateString(
-                          "en-GB",
-                          {
-                            day: "numeric",
-                            month: "short",
-                          },
-                        )}
-                      </p>
-                    )}
+                      {project.description && (
+                        <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                          {project.description}
+                        </p>
+                      )}
+                      {project.updatedAt && (
+                        <p className="text-xs text-muted-foreground/60 mt-2">
+                          Updated{" "}
+                          {new Date(project.updatedAt).toLocaleDateString(
+                            "en-GB",
+                            {
+                              day: "numeric",
+                              month: "short",
+                            },
+                          )}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </Link>
-            ))}
+                </Link>
+              ))
+            )}
           </div>
         </div>
 
@@ -89,7 +106,7 @@ export default function DashboardPage() {
               Expiring Tasks
             </h2>
             <div className="space-y-2">
-              {expiringTasks.map((task) => {
+              {(expiringTasks?.data ?? []).map((task) => {
                 const days = daysUntil(task.end);
                 const isUrgent = days <= 2;
                 return (
@@ -130,7 +147,7 @@ export default function DashboardPage() {
                   </div>
                 );
               })}
-              {expiringTasks.length === 0 && (
+              {expiringTasks?.total === 0 && (
                 <p className="text-sm text-muted-foreground py-4 text-center">
                   No upcoming deadlines
                 </p>
@@ -153,7 +170,7 @@ export default function DashboardPage() {
               </Link>
             </div>
             <div className="space-y-2">
-              {recentDocuments.map((doc) => (
+              {(recentDocuments?.data || []).map((doc) => (
                 <div
                   key={doc.id}
                   className="flex items-center gap-3 p-3 rounded-lg border bg-card"
