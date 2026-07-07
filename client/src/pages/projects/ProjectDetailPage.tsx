@@ -2,7 +2,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { PageLayout } from "@/components/layout";
 import { TASK_STATUS_LABEL, TASK_STATUS_COLOR } from "@/lib/common";
 import { Button } from "@/components/ui/button";
-import { cn, daysUntil } from "@/lib/utils";
+import { cn, daysUntil, toDateInputValue } from "@/lib/utils";
 import {
   ArrowLeftIcon,
   WarningIcon,
@@ -11,12 +11,16 @@ import {
   ClockIcon,
   CaretRightIcon,
   PlusIcon,
+  PencilSimpleIcon,
+  TrashIcon,
 } from "@phosphor-icons/react";
 import {
   useCreatePhaseApiPhasePost,
+  useDeletePhaseApiPhasePhaseIdDelete,
   useGetPhasesApiPhaseGet,
   useGetProjectApiProjectProjectIdGet,
   useGetTasksApiTaskGet,
+  useUpdatePhaseApiPhasePhaseIdPut,
 } from "@/api/orval/api";
 import {
   Dialog,
@@ -47,6 +51,17 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const formSchema = z.object({
   name: z.string().min(1),
@@ -59,6 +74,7 @@ const formSchema = z.object({
 export default function ProjectDetailPage() {
   const { id } = useParams();
   const [open, setOpen] = useState(false);
+  const [editingPhase, setEditingPhase] = useState<null | number>(null);
   const navigate = useNavigate();
   const { data: project } = useGetProjectApiProjectProjectIdGet(Number(id));
   const { data: phases, refetch: refetchPhases } = useGetPhasesApiPhaseGet({
@@ -67,6 +83,8 @@ export default function ProjectDetailPage() {
   const { data: tasks } = useGetTasksApiTaskGet({ project_id: Number(id) });
 
   const { mutateAsync: createPhase } = useCreatePhaseApiPhasePost();
+  const { mutateAsync: updatePhase } = useUpdatePhaseApiPhasePhaseIdPut();
+  const { mutateAsync: deletePhase } = useDeletePhaseApiPhasePhaseIdDelete();
 
   const defaultValues: z.infer<typeof formSchema> = {
     name: "",
@@ -82,6 +100,23 @@ export default function ProjectDetailPage() {
 
   const handlePhaseCreate = (d: z.infer<typeof formSchema>) => {
     createPhase({
+      data: {
+        name: d.name,
+        description: d.description ? d.description : null,
+        color: d.color,
+        projectId: Number(id),
+        start: d.start,
+        end: d.end,
+      },
+    }).then(() => {
+      refetchPhases();
+      setOpen(false);
+    });
+  };
+
+  const handlePhaseEdit = (d: z.infer<typeof formSchema>) => {
+    updatePhase({
+      phaseId: editingPhase!,
       data: {
         name: d.name,
         description: d.description ? d.description : null,
@@ -167,16 +202,13 @@ export default function ProjectDetailPage() {
       <div className="space-y-8">
         {/* Current Phase Banner */}
         {currentPhase && (
-          <div
-            className="flex items-center gap-3 px-4 py-3 rounded-lg border"
-            style={{
-              borderColor: currentPhase.color + "40",
-              backgroundColor: currentPhase.color + "0D",
-            }}
-          >
+          <div className="flex items-center gap-3 px-4 py-3 rounded-lg border">
             <div
-              className="size-2.5 rounded-full shrink-0"
-              style={{ backgroundColor: currentPhase.color }}
+              className={cn(
+                "size-2.5 rounded-full shrink-0",
+                PHASE_COLORS.find((x) => x.value === currentPhase.color)!
+                  .bgClass,
+              )}
             />
             <div>
               <p className="text-sm font-semibold">
@@ -326,19 +358,34 @@ export default function ProjectDetailPage() {
               <h2 className="text-sm font-semibold">Phases</h2>
               <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>
-                  <Button size="sm" variant="outline" className="gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-2"
+                    onClick={() => {
+                      setOpen(true);
+                      form.reset(defaultValues);
+                      setEditingPhase(null);
+                    }}
+                  >
                     <PlusIcon size={14} weight="bold" />
                     Add Phase
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader>
-                    <DialogTitle>New phase</DialogTitle>
+                    <DialogTitle>
+                      {editingPhase ? "Edit" : "New"} phase
+                    </DialogTitle>
                     <DialogDescription>
                       Add a phase to track a stage of this project's timeline.
                     </DialogDescription>
                   </DialogHeader>
-                  <form onSubmit={form.handleSubmit(handlePhaseCreate)}>
+                  <form
+                    onSubmit={form.handleSubmit(
+                      editingPhase ? handlePhaseEdit : handlePhaseCreate,
+                    )}
+                  >
                     <FieldGroup>
                       <Controller
                         name="name"
@@ -445,7 +492,9 @@ export default function ProjectDetailPage() {
                         >
                           Cancel
                         </Button>
-                        <Button type="submit">Create Phase</Button>
+                        <Button type="submit">
+                          {editingPhase ? "Edit" : "Create"} Phase
+                        </Button>
                       </DialogFooter>
                     </div>
                   </form>
@@ -457,9 +506,8 @@ export default function ProjectDetailPage() {
                 const isPast = new Date(phase.end) < now;
                 const isCurrent = phase.id === currentPhase?.id;
                 return (
-                  <Link
+                  <div
                     key={phase.id}
-                    to={`/projects/${project.id}/phases/${phase.id}`}
                     className="flex items-start gap-3 p-3 rounded-lg border bg-card hover:border-foreground/20 transition-all group"
                   >
                     <div className="mt-0.5 shrink-0">
@@ -472,7 +520,10 @@ export default function ProjectDetailPage() {
                       ) : isCurrent ? (
                         <ClockIcon
                           size={16}
-                          style={{ color: phase.color }}
+                          className={
+                            PHASE_COLORS.find((x) => x.value === phase.color)!
+                              .txtClass
+                          }
                           weight="fill"
                         />
                       ) : (
@@ -483,15 +534,24 @@ export default function ProjectDetailPage() {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-medium">{phase.name}</p>
+                      <div
+                        className="flex items-center gap-2"
+                        onClick={() => {
+                          navigate(
+                            `/projects/${phase.projectId}/phases/${phase.id}`,
+                          );
+                        }}
+                      >
+                        <p className="text-sm font-medium hover:underline hover:cursor-pointer">
+                          {phase.name}
+                        </p>
                         {isCurrent && (
                           <span
-                            className="text-[10px] px-1.5 py-0.5 rounded "
-                            style={{
-                              backgroundColor: phase.color + "20",
-                              color: phase.color,
-                            }}
+                            className={cn(
+                              "text-[10px] px-1.5 py-0.5 rounded ",
+                              PHASE_COLORS.find((x) => x.value === phase.color)!
+                                .txtClass,
+                            )}
                           >
                             current
                           </span>
@@ -515,11 +575,62 @@ export default function ProjectDetailPage() {
                         })}
                       </p>
                     </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-8"
+                      onClick={() => {
+                        setEditingPhase(phase.id);
+                        form.reset({
+                          name: phase.name,
+                          description: phase.description ?? "",
+                          color: phase.color,
+                          start: toDateInputValue(phase.start),
+                          end: toDateInputValue(phase.end),
+                        });
+                        setOpen(true);
+                      }}
+                    >
+                      <PencilSimpleIcon size={14} />
+                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 text-destructive hover:text-destructive"
+                        >
+                          <TrashIcon size={14} />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>
+                            Are you absolutely sure?
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This action cannot be undone.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => {
+                              deletePhase({ phaseId: phase.id }).then(() => {
+                                refetchPhases();
+                              });
+                            }}
+                          >
+                            Continue
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                     <CaretRightIcon
                       size={14}
                       className="text-muted-foreground/40 group-hover:text-muted-foreground shrink-0 mt-1.5 transition-colors"
                     />
-                  </Link>
+                  </div>
                 );
               })}
               {phases.total === 0 && (
@@ -542,8 +653,15 @@ export default function ProjectDetailPage() {
                     key={task.id}
                     className="flex items-start gap-3 p-3 rounded-lg border bg-card"
                   >
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">
+                    <div
+                      className="flex-1 min-w-0"
+                      onClick={() => {
+                        navigate(
+                          `/projects/${Number(id)}/phases/${task.phaseId}`,
+                        );
+                      }}
+                    >
+                      <p className="text-sm font-medium truncate hover:underline hover:cursor-pointer">
                         {task.title}
                       </p>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">

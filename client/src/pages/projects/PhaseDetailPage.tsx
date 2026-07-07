@@ -81,8 +81,8 @@ import {
 const formSchema = z.object({
   title: z.string().min(1),
   description: z.string(),
-  start: z.string(),
-  end: z.string(),
+  start: z.string().nonempty(),
+  end: z.string().nonempty(),
   status: TaskStatus,
   assignees: z.array(z.number()),
 });

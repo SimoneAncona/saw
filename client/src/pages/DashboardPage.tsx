@@ -79,7 +79,7 @@ export default function DashboardPage() {
                       style={{ backgroundColor: project.color }}
                     />
                     <div className="min-w-0">
-                      <p className="font-medium text-sm truncate group-hover:text-foreground transition-colors">
+                      <p className="font-medium text-sm truncate group-hover:text-foreground transition-colors hover:underline hover:cursor-pointer">
                         {project.name}
                       </p>
                       {project.description && (
