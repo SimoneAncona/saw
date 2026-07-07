@@ -30,4 +30,4 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:3000/health || exit 1
 
-CMD ["/bin/sh", "-c", "alembic upgrade head && uvicorn main:app --loop uvloop --host 0.0.0.0 --port 3000 --workers 2 --no-access-log"]
+CMD ["/bin/sh", "-c", "alembic upgrade head && uvicorn main:app --loop uvloop --host 0.0.0.0 --port 3000 --workers 1 --no-access-log"]
