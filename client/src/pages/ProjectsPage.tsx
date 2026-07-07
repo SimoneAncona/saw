@@ -22,7 +22,12 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import * as z from "zod";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import {
   useCreateProjectApiProjectPost,
   useDeleteProjectApiProjectProjectIdDelete,
@@ -42,7 +47,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import { Color } from "@/api/orval/schemas";
+import { Color, ProjectResponse } from "@/api/orval/schemas";
 import { PROJECT_COLORS } from "@/lib/common";
 
 const formSchema = z.object({
@@ -64,6 +69,9 @@ export default function ProjectsPage() {
   const { mutateAsync: deleteProject } =
     useDeleteProjectApiProjectProjectIdDelete();
   const [editingProject, setEditingProject] = useState<null | number>(null);
+  const filteredProjects: ProjectResponse[] = (projects?.data ?? []).filter(
+    (p) => p.name.toLowerCase().includes(search.toLowerCase()),
+  );
 
   const defaultValues: z.infer<typeof formSchema> = {
     name: "",
@@ -128,20 +136,22 @@ export default function ProjectsPage() {
               <Controller
                 name="name"
                 control={form.control}
-                render={({ field }) => (
+                render={({ field, fieldState }) => (
                   <Field>
                     <FieldLabel htmlFor="name">Name</FieldLabel>
                     <Input {...field} />
+                    <FieldError>{fieldState.error?.message}</FieldError>
                   </Field>
                 )}
               ></Controller>
               <Controller
                 name="description"
                 control={form.control}
-                render={({ field }) => (
+                render={({ field, fieldState }) => (
                   <Field>
                     <FieldLabel htmlFor="description">Description</FieldLabel>
                     <Input {...field} />
+                    <FieldError>{fieldState.error?.message}</FieldError>
                   </Field>
                 )}
               ></Controller>
@@ -228,7 +238,7 @@ export default function ProjectsPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            {(projects?.data || []).map((project) => (
+            {filteredProjects.map((project) => (
               <div className="group flex items-center gap-3 rounded-lg border bg-card p-3 hover:border-foreground/20 transition-all">
                 <div
                   className={cn(

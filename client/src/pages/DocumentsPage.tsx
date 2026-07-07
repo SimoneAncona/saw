@@ -42,6 +42,9 @@ export default function DocumentsPage() {
     useDeleteDocumentApiDocumentDocumentIdDelete();
 
   const { mutateAsync: uploadDoc } = useUploadDocumentApiDocumentPost();
+  const filteredDocuments = (documents?.data ?? []).filter((d) =>
+    d.filename.toLowerCase().includes(search.toLowerCase()),
+  );
 
   const handleFiles = useCallback(
     (files: File[]) => {
@@ -149,7 +152,7 @@ export default function DocumentsPage() {
           </div>
         ) : (
           <div className="space-y-2">
-            {(documents?.data || []).map((doc: DocumentResponse) => {
+            {filteredDocuments.map((doc: DocumentResponse) => {
               return (
                 <div className="group flex items-center gap-4 p-4 rounded-lg border bg-card hover:border-foreground/20 transition-all">
                   <div className="size-10 rounded-md border bg-muted flex flex-col items-center justify-center shrink-0 gap-0.5">

@@ -52,8 +52,8 @@ const formSchema = z.object({
   name: z.string().min(1),
   color: Color,
   description: z.string(),
-  start: z.string(),
-  end: z.string(),
+  start: z.string().nonempty(),
+  end: z.string().nonempty(),
 });
 
 export default function ProjectDetailPage() {

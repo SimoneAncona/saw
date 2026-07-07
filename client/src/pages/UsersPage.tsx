@@ -4,6 +4,7 @@ import {
   useGetUsersApiUserGet,
   useUpdateUserApiUserUserIdPut,
 } from "@/api/orval/api";
+import type { UserResponse } from "@/api/orval/schemas";
 import { PageLayout } from "@/components/layout";
 import {
   AlertDialog,
@@ -42,9 +43,10 @@ import {
   PlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import * as z from "zod";
 
 const formSchema = z.discriminatedUnion("isEditing", [
@@ -70,6 +72,11 @@ export default function UsersPage() {
   const { mutateAsync: createUser } = useCreateUserApiUserPost();
   const { mutateAsync: editUser } = useUpdateUserApiUserUserIdPut();
   const { mutateAsync: deleteUser } = useDeleteUserApiUserUserIdDelete();
+  const filteredUsers: UserResponse[] = (users?.data ?? []).filter(
+    (u) =>
+      u.email.toLowerCase().includes(search.toLowerCase()) ||
+      u.name.toLowerCase().includes(search.toLowerCase()),
+  );
   const navigate = useNavigate();
 
   const { user: currentUser, logout } = useAuth();
@@ -84,6 +91,17 @@ export default function UsersPage() {
     resolver: zodResolver(formSchema),
     defaultValues: defaultValues,
   });
+
+  useEffect(() => {
+    const handleError = (e: Event) => {
+      e.preventDefault();
+      toast.error("Cannot edit or delete the admin");
+    };
+    addEventListener("api:forbidden-error", handleError);
+    return () => {
+      removeEventListener("api:forbidden-error", handleError);
+    };
+  }, []);
 
   const handleCreateUser = (d: z.infer<typeof formSchema>) => {
     createUser({
@@ -220,7 +238,7 @@ export default function UsersPage() {
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            {(users?.data || []).map((user) => (
+            {filteredUsers.map((user) => (
               <div className="group flex items-center gap-3 rounded-lg border bg-card p-3 hover:border-foreground/20 transition-all">
                 <div
                   className={cn(
