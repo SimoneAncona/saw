@@ -12,6 +12,8 @@ import {
 
 declare let self: ServiceWorkerGlobalScope;
 
+console.log("Custom SW");
+
 self.skipWaiting();
 clientsClaim();
 
@@ -43,7 +45,7 @@ registerRoute(
 );
 
 self.addEventListener("push", (event) => {
-  alert("AAA");
+  console.log(event);
   if (!event.data) return;
 
   let data: {

@@ -9,6 +9,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { Ask } from "@/api/orval/schemas";
+import { useLocation } from "react-router-dom";
 
 type Message = {
   role: "assistant" | "user";
@@ -21,6 +22,10 @@ export function Agent() {
   const [chat, setChat] = useState<Message[]>([]);
   const [prompt, setPrompt] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  const location = useLocation();
+
+  if (location.pathname === "/login") return <></>;
 
   const handleSendMessage = async () => {
     if (isLoading) return;

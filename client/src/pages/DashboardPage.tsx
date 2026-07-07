@@ -42,7 +42,7 @@ export default function DashboardPage() {
         localStorage.setItem("push_registered", "true");
       });
     }
-  });
+  }, []);
 
   return (
     <PageLayout title="Dashboard" description="Welcome back">

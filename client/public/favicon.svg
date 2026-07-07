@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<!-- Logo creato originariamente con Inkscape, usato AI per aggiungere ombre e ammorbidire i lati -->
+<!-- Modificato per ammorbidire gli angoli e aggiungere ombreggiatura -->
+<svg
+    width="512"
+    height="512"
+    viewBox="0 0 135.46666 135.46667"
+    version="1.1"
+    id="svg1"
+    inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+    sodipodi:docname="kortex.svg"
+    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+    xmlns="http://www.w3.org/2000/svg"
+    xmlns:svg="http://www.w3.org/2000/svg"
+>
+  <sodipodi:namedview
+        id="namedview1"
+        pagecolor="#ffffff"
+        bordercolor="#000000"
+        borderopacity="0.25"
+        inkscape:showpageshadow="2"
+        inkscape:pageopacity="0.0"
+        inkscape:pagecheckerboard="0"
+        inkscape:deskcolor="#d1d1d1"
+        inkscape:document-units="px"
+        showgrid="true"
+        inkscape:zoom="1.0333895"
+        inkscape:cx="396.75265"
+        inkscape:cy="561.25984"
+        inkscape:window-width="2560"
+        inkscape:window-height="1371"
+        inkscape:window-x="0"
+        inkscape:window-y="0"
+        inkscape:window-maximized="1"
+        inkscape:current-layer="layer1"
+    >
+    <inkscape:grid
+            type="axonomgrid"
+            id="grid3"
+            units="px"
+            originx="0"
+            originy="0"
+            spacingx="0.99999995"
+            spacingy="1"
+            empcolor="#0099e5"
+            empopacity="0.30196078"
+            color="#0099e5"
+            opacity="0.14901961"
+            empspacing="5"
+            dotted="false"
+            gridanglex="30"
+            gridanglez="30"
+            enabled="true"
+            visible="true"
+        />
+  </sodipodi:namedview>
+  <defs id="defs1">
+    <!-- Filtro ombra morbida compatibile e scalabile -->
+    <filter id="morbida-ombra" x="-20%" y="-20%" width="150%" height="150%">
+      <feDropShadow
+                dx="0"
+                dy="3"
+                stdDeviation="3"
+                flood-color="#0b0d30"
+                flood-opacity="0.45"
+            />
+    </filter>
+  </defs>
+  <g inkscape:label="Layer 1" inkscape:groupmode="layer" id="layer1">
+    <!-- Livello Inferiore (Blu Scuro) con angoli smussati e ombra -->
+    <path
+            id="rect2"
+            style="fill:#313496;stroke-width:0.846;stroke:#313496;stroke-linejoin:round;stroke-linecap:round;filter:url(#morbida-ombra)"
+            d="M 67.733334,66.077685 133.64142,97.293104 67.733331,128.50853 1.8252405,97.293106 Z"
+        />
+
+    <!-- Livello Intermedio (Blu Medio) con angoli smussati e ombra -->
+    <path
+            id="rect2-1"
+            style="fill:#3d42bb;stroke-width:0.846;fill-opacity:1;stroke:#3d42bb;stroke-linejoin:round;stroke-linecap:round;filter:url(#morbida-ombra)"
+            d="M 67.733339,36.517912 133.64142,67.733331 67.733336,98.948752 1.8252455,67.733333 Z"
+        />
+
+    <!-- Livello Superiore (Azzurro/Viola Chiaro) con angoli smussati e ombra -->
+    <path
+            id="rect2-3"
+            style="fill:#6c70cf;fill-opacity:1;stroke-width:0.846;stroke:#6c70cf;stroke-linejoin:round;stroke-linecap:round;filter:url(#morbida-ombra)"
+            d="M 67.733337,5.4750728 133.64142,36.690493 67.733334,67.905913 1.8252443,36.690493 Z"
+        />
+  </g>
+</svg>

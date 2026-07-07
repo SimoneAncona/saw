@@ -15,6 +15,7 @@ export default defineConfig({
       filename: "sw.ts",
       devOptions: {
         enabled: true,
+        type: "module",
       },
       manifest: {
         name: "Kortex",
@@ -29,14 +30,14 @@ export default defineConfig({
             type: "image/png",
           },
           {
-            src: "pwa-512x512.png",
+            src: "favicon.svg",
             sizes: "512x512",
-            type: "image/png",
+            type: "image/svg",
           },
           {
-            src: "pwa-512x512.png",
+            src: "favicon.svg",
             sizes: "512x512",
-            type: "image/png",
+            type: "image/svg",
             purpose: "maskable",
           },
         ],

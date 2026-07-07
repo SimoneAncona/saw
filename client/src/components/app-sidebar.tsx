@@ -33,7 +33,9 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="px-4 py-5">LOGO</SidebarHeader>
+      <SidebarHeader className="px-3 py-3">
+        <img width={"60px"} src="/favicon.svg" />
+      </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>Navigation</SidebarGroupLabel>
